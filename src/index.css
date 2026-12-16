@@ -2920,3 +2920,329 @@ textarea {
   background: #303a36;
   color: #ffffff;
 }
+
+
+/* =========================================================
+   REFERENCE LIBRARY — LAYOUT AND DARK MODE FIXES
+   ========================================================= */
+
+/* Better reference section spacing */
+.ref-content {
+  width: 100%;
+  min-width: 0;
+  color: var(--blk);
+}
+
+.ref-section-card {
+  width: 100%;
+  min-width: 0;
+  background: var(--white);
+  color: var(--blk);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.ref-section-card p {
+  margin-bottom: 10px;
+  color: var(--blk);
+}
+
+.ref-section-card h5 {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ref-section-card .src {
+  color: var(--muted);
+}
+
+/* Category A — properly aligned cards */
+.ex-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  margin: 16px 0;
+}
+
+.ex-col-box {
+  min-width: 0;
+  height: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--blk);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ex-col-box strong {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--blk);
+}
+
+.ex-col-box ul {
+  display: block;
+  list-style: disc;
+  list-style-position: outside;
+  padding-left: 20px;
+  margin: 0;
+}
+
+.ex-col-box li {
+  display: list-item;
+  padding-left: 2px;
+  margin-bottom: 8px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ex-col-box li:last-child {
+  margin-bottom: 0;
+}
+
+/* Other reference lists */
+.ref-content ul,
+.ref-content ol {
+  padding-left: 22px;
+}
+
+.ref-content li {
+  margin-bottom: 5px;
+}
+
+/* Reference banners and information cards */
+.ref-banner,
+.info-callout,
+.hz-step-card,
+.hz-rule,
+.ref-section-card,
+.ex-col-box,
+.el-test-card {
+  color: var(--blk);
+}
+
+.ref-banner p,
+.info-callout p,
+.hz-step-card li,
+.hz-rule {
+  color: inherit;
+}
+
+/* Reference tables */
+.ref-table {
+  color: var(--blk);
+}
+
+.ref-table td {
+  color: var(--blk);
+  background: var(--white);
+}
+
+.ref-table td strong {
+  color: var(--blk);
+}
+
+/* =========================================================
+   REFERENCE LIBRARY — DARK THEME
+   ========================================================= */
+
+:root[data-theme='dark'] .ref-content {
+  color: #edf1f3;
+}
+
+:root[data-theme='dark'] .ref-section-card,
+:root[data-theme='dark'] .ex-col-box,
+:root[data-theme='dark'] .hz-step-card,
+:root[data-theme='dark'] .hz-rule {
+  background: #252c31;
+  border-color: #465159;
+  color: #edf1f3;
+}
+
+:root[data-theme='dark'] .ref-section-card p,
+:root[data-theme='dark'] .ref-section-card li,
+:root[data-theme='dark'] .ref-section-card strong,
+:root[data-theme='dark'] .ex-col-box strong,
+:root[data-theme='dark'] .ex-col-box li,
+:root[data-theme='dark'] .hz-step-card li,
+:root[data-theme='dark'] .hz-rule {
+  color: #edf1f3;
+}
+
+:root[data-theme='dark'] .ref-section-card h5 {
+  color: #f0b8bd;
+}
+
+:root[data-theme='dark'] .ref-section-card .src,
+:root[data-theme='dark'] .ex-note {
+  color: #b9c3ca;
+}
+
+/* Dark red banner — readable, not overly red */
+:root[data-theme='dark'] .ref-banner--red,
+:root[data-theme='dark'] .info-callout--red {
+  background: #29282a;
+  border-color: #a65d63;
+  color: #f0e9ea;
+}
+
+/* Green banner */
+:root[data-theme='dark'] .ref-banner--green,
+:root[data-theme='dark'] .info-callout--teal {
+  background: #1d3029;
+  border-color: #438363;
+  color: #e3f2e9;
+}
+
+/* Category A cards */
+:root[data-theme='dark'] .ex-col-box {
+  background: #252e33;
+  border-color: #46545c;
+}
+
+:root[data-theme='dark'] .ex-col-box ul {
+  color: #edf1f3;
+}
+
+:root[data-theme='dark'] .ex-col-box li::marker {
+  color: #a9c7b5;
+}
+
+/* Eligible activity cards */
+:root[data-theme='dark'] .el-test-card {
+  background: #1d3029;
+  border-color: #3d6b50;
+  color: #e6f2e9;
+}
+
+/* Reference tabs */
+:root[data-theme='dark'] .subtab {
+  background: #252c31;
+  border-color: #465159;
+  color: #d5dde2;
+}
+
+:root[data-theme='dark'] .subtab.active {
+  background: #39444b;
+  border-color: #65737c;
+  color: #ffffff;
+}
+
+/* Reference links */
+:root[data-theme='dark'] .ext-link,
+:root[data-theme='dark'] .ref-content a {
+  color: #a9c8f5;
+}
+
+:root[data-theme='dark'] .ext-link:hover,
+:root[data-theme='dark'] .ref-content a:hover {
+  color: #d0e0ff;
+}
+
+/* Reference table readability */
+:root[data-theme='dark'] .ref-table td {
+  background: #252c31;
+  border-color: #465159;
+  color: #edf1f3;
+}
+
+:root[data-theme='dark'] .ref-table td strong {
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .ref-table tr.row-hl td {
+  background: #39352a;
+  color: #ffffff;
+}
+
+/* =========================================================
+   RESPONSIVE REFERENCE LIBRARY
+   ========================================================= */
+
+@media (max-width: 980px) {
+  .ex-cols,
+  .el-tests {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ex-cols,
+  .el-tests,
+  .hz-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ex-col-box {
+    padding: 14px;
+  }
+
+  .drawer-body {
+    padding: 14px 12px 28px;
+  }
+
+  .ref-section-card {
+    padding: 14px;
+  }
+
+  .ref-table {
+    min-width: 700px;
+  }
+
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+/* Climate-Positive Activities table – dark theme */
+:root[data-theme='dark'] .ref-table.el-table thead th {
+  background: #17452f !important;
+  color: #ffffff !important;
+  border-color: #37664b !important;
+}
+
+
+/* =========================================
+   TRANSITION RISK GUIDE – DARK MODE FIX
+   ========================================= */
+
+:root[data-theme='dark'] .tr-intro {
+  background: #252c31 !important;
+  color: #e2e8ec !important;
+  border-left-color: #a78bfa !important;
+}
+
+:root[data-theme='dark'] .tr-intro strong {
+  color: #c4b5fd !important;
+}
+
+/* Transition Guide table headings */
+:root[data-theme='dark'] .ref-section-block .ref-table thead th {
+  background: #303a40 !important;
+  color: #f3f5f6 !important;
+  border-color: #505c63 !important;
+}
+
+/* Table body */
+:root[data-theme='dark'] .ref-section-block .ref-table tbody td {
+  background: #20262a;
+  color: #e2e8ec;
+  border-color: #414b52;
+}
+
+/* Worked example section headings */
+:root[data-theme='dark'] .tr-h5 {
+  color: #c4b5fd !important;
+}
+
+/* Table links */
+:root[data-theme='dark'] .ref-section-block .ref-table a {
+  color: #93c5fd;
+}

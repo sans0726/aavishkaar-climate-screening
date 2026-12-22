@@ -1,24 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   Check,
-  CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   FileText,
   Filter,
   LayoutGrid,
   Layers,
   Lock,
   LogOut,
+  MapPin,
+  Plus,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Search,
+  Sparkles,
   Sun,
   Moon,
   Trash2,
@@ -30,7 +36,6 @@ import {
   QUESTIONS_C1,
   QUESTIONS_C2,
   QNOTE_KEY,
-  REG_META,
   SECTOR_CARD,
 } from './data/screeningData';
 import {
@@ -39,7 +44,9 @@ import {
   ClassCode,
   FLAG_TEXT,
   FlagVal,
+  HazardKey,
   MatVal,
+  ProposedMetricItem,
   QA,
   QB,
   QC,
@@ -47,10 +54,11 @@ import {
   buildClipboardSummary,
   computeAutoClass,
   draftRationale,
-  formatRegDate,
+  formatMetricLine,
   getAutoFlag,
   getEffectiveClass,
   getHazardApplyValues,
+  getNormalizedMetrics,
   getSuggestedLabel,
   getUnknownList,
   isRegOverdue,
@@ -61,16 +69,21 @@ import {
   ILLUSTRATIVE_PREVIEW_RECORDS,
   SavedAssessment,
   createBlankState,
+  createEmptyMetric,
   deriveAssessmentStatus,
   formatLongDate,
   formatShortDate,
   loadSavedAssessments,
   needsReviewOrEscalation,
+  normalizeScreeningState,
   persistSavedAssessments,
   shortClassCode,
   todayISO,
 } from './utils/storage';
 import { QuestionCard } from './components/QuestionCard';
+import { SectorCombobox } from './components/SectorCombobox';
+import { GeographyCombobox } from './components/GeographyCombobox';
+import { SiteLocationInput } from './components/SiteLocationInput';
 import { MaterialityCard } from './components/MaterialityCard';
 import {
   EligibleActivitiesContent,
@@ -82,6 +95,11 @@ import {
 import { PrintViews } from './components/PrintViews';
 import { RegText } from './components/RegText';
 import { supabase } from './lib/supabase';
+import {
+  HazardLookupResponse,
+  HazardRating,
+  lookupPhysicalHazards,
+} from './services/hazardLookup';
 
 type TopTab = 'overview' | 'assessments' | 'screening' | 'reviews' | 'library' | 'reports';
 type ScreeningStep = 'deal' | 'gate1' | 'gate2' | 'gate3' | 'decision';
@@ -148,6 +166,17 @@ export function App({ onLogout }: AppProps) {
   const [copied, setCopied] = useState(false);
   const [flashId, setFlashId] = useState<string | null>(null);
   const [printMode, setPrintMode] = useState<'summary' | 'full'>('summary');
+  const [hazardLookup, setHazardLookup] = useState<HazardLookupResponse | null>(null);
+  const [hazardLoading, setHazardLoading] = useState(false);
+  const [showAllHazardRatings, setShowAllHazardRatings] = useState(false);
+  const [showClimateContext, setShowClimateContext] = useState(false);
+  const lastAutoAppliedLocRef = useRef<string>('');
+  const lastLookupSignatureRef = useRef<string>('');
+  const lookupSeqRef = useRef<number>(0);
+  const userOverrideKeysRef = useRef<Set<HazardKey>>(new Set());
+  const appliedAutoKeysRef = useRef<Set<HazardKey>>(new Set());
+  const stateRef = useRef<ScreeningState>(state);
+  stateRef.current = state;
 
   const autoCls = computeAutoClass(state);
   const cls = getEffectiveClass(state);
@@ -159,6 +188,168 @@ export function App({ onLogout }: AppProps) {
 
   const selectedSector =
     state.sectorRef !== '' ? SECTOR_CARD[Number(state.sectorRef)] || null : null;
+
+  const ALL_HAZARD_KEYS: HazardKey[] = ['hFlood', 'hDrought', 'hHeat', 'hCyclone', 'hSLR'];
+
+  const formatRetrievedSourceLabel = (res: HazardLookupResponse): string => {
+    const parts: string[] = [];
+    if (res.thinkHazardStatus === 'live') parts.push('ThinkHazard! (GFDRR) Live API');
+    else if (res.thinkHazardStatus === 'reference') parts.push('ThinkHazard! (GFDRR) Reference Dataset');
+    if (res.aqueduct?.status === 'available') parts.push('WRI Aqueduct 4.0');
+    return parts.length > 0 ? parts.join(' + ') : 'Unavailable';
+  };
+
+  const applyHazardLookupResult = (res: HazardLookupResponse, forcePreselect: boolean) => {
+    setHazardLookup(res);
+    if (!res.queryLocation) return;
+
+    const isNewLocation = res.queryLocation !== lastAutoAppliedLocRef.current;
+    const recommended = new Set<HazardKey>(res.recommendedKeys);
+    const sourceLabel = formatRetrievedSourceLabel(res);
+
+    // Keep retrieved lookup data available in state, but do not auto-select hazards when C1.1 is answered NO.
+    if (stateRef.current.answers.C1 === 'no' && !forcePreselect) {
+      return;
+    }
+
+    if (isNewLocation || forcePreselect) {
+      lastAutoAppliedLocRef.current = res.queryLocation;
+      userOverrideKeysRef.current.clear();
+      appliedAutoKeysRef.current = new Set<HazardKey>(recommended);
+
+      setState((prev) => ({
+        ...prev,
+        hazards: {
+          ...prev.hazards,
+          hFlood: recommended.has('hFlood'),
+          hDrought: recommended.has('hDrought'),
+          hHeat: recommended.has('hHeat'),
+          hCyclone: recommended.has('hCyclone'),
+          hSLR: recommended.has('hSLR'),
+          hazardLoc: res.queryLocation,
+          autoSelectedHazards: res.recommendedKeys,
+          retrievedSource: sourceLabel,
+        },
+      }));
+      return;
+    }
+
+    // Same location after async coordinate arrival or refresh:
+    // Merge newly discovered hazard keys (e.g., from WRI Aqueduct) while strictly preserving manual edits.
+    const newlyAdded = res.recommendedKeys.filter(
+      (k) => !appliedAutoKeysRef.current.has(k) && !userOverrideKeysRef.current.has(k)
+    );
+    const nextAutoKeys = Array.from(
+      new Set<HazardKey>([
+        ...(appliedAutoKeysRef.current || []),
+        ...res.recommendedKeys.filter((k) => !userOverrideKeysRef.current.has(k)),
+      ])
+    );
+
+    if (newlyAdded.length === 0) {
+      setState((prev) => {
+        if (prev.hazards.retrievedSource === sourceLabel) return prev;
+        return {
+          ...prev,
+          hazards: {
+            ...prev.hazards,
+            retrievedSource: sourceLabel,
+          },
+        };
+      });
+      return;
+    }
+
+    for (const k of newlyAdded) {
+      appliedAutoKeysRef.current.add(k);
+    }
+
+    setState((prev) => {
+      const nextHazards = {
+        ...prev.hazards,
+        hazardLoc: res.queryLocation,
+        autoSelectedHazards: nextAutoKeys,
+        retrievedSource: sourceLabel,
+      };
+      for (const k of newlyAdded) {
+        nextHazards[k] = true;
+      }
+      return { ...prev, hazards: nextHazards };
+    });
+  };
+
+  const buildLookupSignature = (
+    primaryGeo: string,
+    siteLoc: string | undefined,
+    primaryMeta?: ScreeningState['primaryGeoMeta'],
+    siteMeta?: ScreeningState['siteGeoMeta']
+  ): string => {
+    const activeMeta =
+      siteMeta?.lat != null && siteMeta?.lng != null
+        ? siteMeta
+        : primaryMeta?.lat != null && primaryMeta?.lng != null
+        ? primaryMeta
+        : null;
+    const coordKey =
+      activeMeta && activeMeta.lat != null && activeMeta.lng != null
+        ? `${activeMeta.lat.toFixed(5)},${activeMeta.lng.toFixed(5)}`
+        : 'no-coords';
+    return `${primaryGeo.trim().toLowerCase()}|${(siteLoc || '').trim().toLowerCase()}|${coordKey}`;
+  };
+
+  const runHazardLookup = async (
+    primaryGeo: string,
+    siteLoc: string | undefined,
+    forcePreselect = false,
+    bypassDuplicateCheck = false
+  ) => {
+    const trimmed = [primaryGeo.trim(), (siteLoc || '').trim()].filter(Boolean).join(' · ');
+    if (!trimmed) {
+      lastAutoAppliedLocRef.current = '';
+      lastLookupSignatureRef.current = '';
+      userOverrideKeysRef.current.clear();
+      appliedAutoKeysRef.current.clear();
+      const emptyRes = await lookupPhysicalHazards('', '');
+      setHazardLookup(emptyRes);
+      return;
+    }
+
+    const signature = buildLookupSignature(
+      primaryGeo,
+      siteLoc,
+      state.primaryGeoMeta,
+      state.siteGeoMeta
+    );
+    if (!bypassDuplicateCheck && !forcePreselect && signature === lastLookupSignatureRef.current) {
+      return;
+    }
+    lastLookupSignatureRef.current = signature;
+
+    const reqId = ++lookupSeqRef.current;
+    setHazardLoading(true);
+    try {
+      const res = await lookupPhysicalHazards(
+        primaryGeo,
+        siteLoc,
+        state.primaryGeoMeta,
+        state.siteGeoMeta
+      );
+      if (reqId !== lookupSeqRef.current) return;
+      applyHazardLookupResult(res, forcePreselect);
+    } finally {
+      if (reqId === lookupSeqRef.current) {
+        setHazardLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void runHazardLookup(state.geography, state.siteLocation, false);
+    }, 400);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.geography, state.siteLocation, state.primaryGeoMeta, state.siteGeoMeta]);
 
   useEffect(() => {
     if (state.rationaleEdited) return;
@@ -175,8 +366,10 @@ export function App({ onLogout }: AppProps) {
     state.matB,
     state.matC,
     state.hazards,
+    state.geography,
+    state.siteLocation,
     state.metric,
-    state.metricbasis,
+    state.metrics,
     state.rationaleEdited,
   ]);
 
@@ -189,6 +382,35 @@ export function App({ onLogout }: AppProps) {
       ...prev,
       answers: { ...prev.answers, [qid]: val },
     }));
+    // When switching C1.1 to YES, apply ThinkHazard! preselection if data is ready and no manual edits block it.
+    if (qid === 'C1' && val === 'yes' && hazardLookup && hazardLookup.queryLocation) {
+      const recommended = new Set<HazardKey>(hazardLookup.recommendedKeys);
+      const isNewLoc = hazardLookup.queryLocation !== lastAutoAppliedLocRef.current;
+      const sourceLabel = formatRetrievedSourceLabel(hazardLookup);
+      if (isNewLoc) {
+        lastAutoAppliedLocRef.current = hazardLookup.queryLocation;
+        appliedAutoKeysRef.current = new Set<HazardKey>(recommended);
+        setState((prev) => ({
+          ...prev,
+          hazards: {
+            ...prev.hazards,
+            hFlood: prev.hazards.hFlood || recommended.has('hFlood'),
+            hDrought: prev.hazards.hDrought || recommended.has('hDrought'),
+            hHeat: prev.hazards.hHeat || recommended.has('hHeat'),
+            hCyclone: prev.hazards.hCyclone || recommended.has('hCyclone'),
+            hSLR: prev.hazards.hSLR || recommended.has('hSLR'),
+            hazardLoc: hazardLookup.queryLocation,
+            autoSelectedHazards: Array.from(
+              new Set<HazardKey>([
+                ...(prev.hazards.autoSelectedHazards || []),
+                ...hazardLookup.recommendedKeys.filter((k) => !userOverrideKeysRef.current.has(k)),
+              ])
+            ),
+            retrievedSource: sourceLabel,
+          },
+        }));
+      }
+    }
   };
 
   const handleNote = (qid: string, val: string) => {
@@ -199,10 +421,23 @@ export function App({ onLogout }: AppProps) {
   };
 
   const handleHazardChange = (patch: Partial<ScreeningState['hazards']>) => {
-    setState((prev) => ({
-      ...prev,
-      hazards: { ...prev.hazards, ...patch },
-    }));
+    const toggledAutoKeys = ALL_HAZARD_KEYS.filter((k) => k in patch);
+    for (const k of toggledAutoKeys) {
+      userOverrideKeysRef.current.add(k);
+    }
+    setState((prev) => {
+      const nextAuto = prev.hazards.autoSelectedHazards
+        ? prev.hazards.autoSelectedHazards.filter((k) => !(k in patch))
+        : prev.hazards.autoSelectedHazards;
+      return {
+        ...prev,
+        hazards: {
+          ...prev.hazards,
+          ...patch,
+          autoSelectedHazards: nextAuto,
+        },
+      };
+    });
   };
 
   const handleApplyHazardLoc = (idx: number) => {
@@ -251,6 +486,11 @@ export function App({ onLogout }: AppProps) {
   };
 
   const startNewScreening = (targetStep: ScreeningStep = 'deal') => {
+    lastAutoAppliedLocRef.current = '';
+    lastLookupSignatureRef.current = '';
+    userOverrideKeysRef.current.clear();
+    appliedAutoKeysRef.current.clear();
+    setHazardLookup(null);
     setActiveId(null);
     setState(createBlankState());
     setViewMode('guided');
@@ -260,8 +500,16 @@ export function App({ onLogout }: AppProps) {
   };
 
   const openAssessment = (item: SavedAssessment, targetStep: ScreeningStep = 'deal') => {
+    const normalized = normalizeScreeningState(item.state);
+    lastAutoAppliedLocRef.current = [normalized.geography, normalized.siteLocation]
+      .filter((v) => v && v.trim())
+      .join(' · ');
+    lastLookupSignatureRef.current = '';
+    // Preserve all saved user checkbox choices when reopening an existing assessment
+    userOverrideKeysRef.current = new Set<HazardKey>(ALL_HAZARD_KEYS);
+    appliedAutoKeysRef.current = new Set<HazardKey>(normalized.hazards.autoSelectedHazards || []);
     setActiveId(item.id);
-    setState({ ...item.state });
+    setState(normalized);
     setViewMode('guided');
     setStep(targetStep);
     setTopTab('screening');
@@ -381,11 +629,46 @@ export function App({ onLogout }: AppProps) {
 
   const handleClearAll = () => {
     if (!window.confirm('Clear all answers and start over?')) return;
+    lastAutoAppliedLocRef.current = '';
+    lastLookupSignatureRef.current = '';
+    userOverrideKeysRef.current.clear();
+    appliedAutoKeysRef.current.clear();
+    setHazardLookup(null);
     setState((prev) => ({
       ...createBlankState(),
       prepName: prev.prepName,
       revName: prev.revName,
     }));
+  };
+
+  const syncMetricsState = (nextMetrics: ProposedMetricItem[]) => {
+    const summary = nextMetrics
+      .map((m) => formatMetricLine(m))
+      .filter(Boolean)
+      .join('; ');
+    setState((prev) => ({
+      ...prev,
+      metrics: nextMetrics,
+      metric: summary,
+      metricbasis: '',
+    }));
+  };
+
+  const handleAddMetric = () => {
+    const current = getNormalizedMetrics(state);
+    syncMetricsState([...current, createEmptyMetric()]);
+  };
+
+  const handleUpdateMetric = (id: string, val: string) => {
+    const current = getNormalizedMetrics(state);
+    const next = current.map((m) => (m.id === id ? { ...m, name: val } : m));
+    syncMetricsState(next);
+  };
+
+  const handleRemoveMetric = (id: string) => {
+    const current = getNormalizedMetrics(state);
+    const next = current.filter((m) => m.id !== id);
+    syncMetricsState(next);
   };
 
   const aCount = QA.filter((q) => state.answers[q]).length;
@@ -462,7 +745,8 @@ export function App({ onLogout }: AppProps) {
       !q ||
       item.state.company.toLowerCase().includes(q) ||
       item.state.sector.toLowerCase().includes(q) ||
-      item.state.geography.toLowerCase().includes(q);
+      item.state.geography.toLowerCase().includes(q) ||
+      (item.state.siteLocation || '').toLowerCase().includes(q);
     const code = shortClassCode(getEffectiveClass(item.state)).label;
     const matchesClass = classFilter === 'ALL' || code === classFilter;
     return matchesSearch && matchesClass;
@@ -473,7 +757,6 @@ export function App({ onLogout }: AppProps) {
   const escalationCount = savedList.filter(
     (r) => getEffectiveClass(r.state) === 'ce' || propItemsText(r.state).length > 0
   ).length;
-  const gapCount = savedList.reduce((sum, r) => sum + getUnknownList(r.state).length, 0);
 
   const stepOrder: ScreeningStep[] = ['deal', 'gate1', 'gate2', 'gate3', 'decision'];
   const stepIdx = stepOrder.indexOf(step);
@@ -501,49 +784,49 @@ export function App({ onLogout }: AppProps) {
             />
           </div>
 
-          <div className="field-group">
-            <label htmlFor="sector">Sector / Sub-sector</label>
-            <input
-              id="sector"
-              type="text"
-              value={state.sector}
-              placeholder="e.g. Textiles, EV components, MFI"
-              onChange={(e) => setField('sector', e.target.value)}
-            />
-          </div>
-
-          <div className="field-group">
-            <label htmlFor="geography">Primary Geography</label>
-            <input
-              id="geography"
-              type="text"
-              value={state.geography}
-              placeholder="e.g. Bangladesh (Chittagong), India (Bihar)"
-              onChange={(e) => setField('geography', e.target.value)}
-            />
-          </div>
-
           <div className="field-group field-group--full">
-            <label htmlFor="sectorRef">Sector Reference (optional)</label>
-            <select
-              id="sectorRef"
-              value={state.sectorRef}
-              onChange={(e) => setField('sectorRef', e.target.value)}
-            >
-              <option value="">
-                Select a sector — read-only prompts appear in Gate 1 and Gate 2 below; does not affect Tool 1
-              </option>
-              {SECTOR_CARD.map((s, idx) => (
-                <option key={s.name} value={String(idx)}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            {selectedSector && (
-              <div className="t2-banner">
-                <strong>At IRC, use Tool 2 sector tab:</strong> {selectedSector.t2}
-              </div>
-            )}
+            <label htmlFor="sector">Sector / Sub-sector</label>
+            <SectorCombobox
+              id="sector"
+              value={state.sector}
+              sectorRef={state.sectorRef}
+              onChange={(sectorVal, refVal) =>
+                setState((prev) => ({ ...prev, sector: sectorVal, sectorRef: refVal }))
+              }
+            />
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="geography">Primary Geography (City / District)</label>
+            <GeographyCombobox
+              id="geography"
+              value={state.geography}
+              geoMeta={state.primaryGeoMeta}
+              onChange={(val, meta) =>
+                setState((prev) => ({
+                  ...prev,
+                  geography: val,
+                  primaryGeoMeta: meta === undefined ? prev.primaryGeoMeta : meta,
+                }))
+              }
+            />
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="siteLocation">Specific Plant / Site Location</label>
+            <SiteLocationInput
+              id="siteLocation"
+              value={state.siteLocation || ''}
+              siteMeta={state.siteGeoMeta}
+              primaryGeography={state.geography}
+              onChange={(val, meta) =>
+                setState((prev) => ({
+                  ...prev,
+                  siteLocation: val,
+                  siteGeoMeta: meta === undefined ? prev.siteGeoMeta : meta,
+                }))
+              }
+            />
           </div>
 
           <div className="field-group field-group--full">
@@ -752,6 +1035,12 @@ export function App({ onLogout }: AppProps) {
           </button>
         </div>
 
+        <div className="info-callout info-callout--red info-callout--compact" style={{ marginBottom: 14 }}>
+          <p>
+            <strong>Never Climate-Positive on their own:</strong> buying carbon credits, offsets or renewable-energy certificates; any fossil-fuel activity (including efficiency upgrades at coal assets and gas-based alternatives); ESG policies, targets or labels without an operating activity behind them.
+          </p>
+        </div>
+
         {selectedSector && (
           <div className="sector-ref-card sector-ref-card--green">
             <h4>
@@ -804,29 +1093,39 @@ export function App({ onLogout }: AppProps) {
           <div className="info-callout info-callout--green">
             <h4>Climate-Positive decision rule</h4>
             <p>
-              Classify as <strong>Climate-Positive</strong> where Yes to one or more questions B1–B6 for an activity on the eligible list, AND the activity forms a material part of the business model — not incidental or peripheral — AND it is operating today. Answer Yes only for activities on the list; record anything borderline in the notes and discuss with Head — Impact &amp; ESG.
+              Classify as <strong>Climate-Positive</strong> when Yes to B1–B6 on the eligible list, <strong>material</strong> to the business model (~20%+ revenue/capex or core line), and <strong>operating today</strong>. Record borderline cases in notes for Head — Impact &amp; ESG, set the metric in Section D, and still complete Section C.
             </p>
-            <p style={{ marginTop: 8 }}>
-              If classified Climate-Positive: identify the carbon-avoided or climate impact metric basis in Section D. Complete Section C regardless — Climate-Positive does not exempt the deal from physical and transition risk screening.
-            </p>
-            <p style={{ marginTop: 8, fontStyle: 'italic', color: 'var(--muted)' }}>
-              Typical examples: EV components, cold-chain loss reduction, solar integration in processing, climate-smart agri-advisory.
+            <p style={{ marginTop: 6, fontStyle: 'italic', color: 'var(--muted)' }}>
+              Examples: EV components, cold-chain loss reduction, solar integration in processing, climate-smart agri-advisory.
             </p>
           </div>
 
           <div className="info-callout info-callout--teal">
-            <h4>Climate-Positive validation guidance</h4>
+            <h4>Validation guidance</h4>
             <p>
-              Climate-Positive may arise where a manufacturer has integrated renewable energy or carbon reduction into operations. Validate that the contribution is integral, not aspirational — and for supply-chain-linked investees, consider whether the climate benefit extends through the value chain.
-            </p>
-            <p style={{ marginTop: 8 }}>
-              Climate-Positive sectors (EV, green hydrogen, recycling) are a strategic theme — flag prominently in the Screening Memo. Distinguish clearly: an EV component manufacturer is Climate-Positive; an ICE component manufacturer is Climate-Sensitive due to transition risk.
+              Validate that the climate contribution is integral, not aspirational or offset-based. Strategic Climate-Positive themes (EV, green hydrogen, recycling) should be flagged in the Screening Memo — note that EV components are Climate-Positive, whereas ICE components are Climate-Sensitive.
             </p>
           </div>
         </div>
       </div>
     </section>
   );
+
+  const renderHazardPill = (val: HazardRating) => {
+    const map: Record<HazardRating, { label: string; cls: string }> = {
+      H: { label: 'High', cls: 'hz-H' },
+      M: { label: 'Med', cls: 'hz-M' },
+      L: { label: 'Low', cls: 'hz-L' },
+      VL: { label: 'V.low', cls: 'hz-VL' },
+      '—': { label: 'Data unavailable', cls: 'hz-nd' },
+    };
+    const item = map[val];
+    return <span className={`hz-pill ${item.cls}`}>{item.label}</span>;
+  };
+
+  const combinedLocationLabel = [state.geography.trim(), (state.siteLocation || '').trim()]
+    .filter(Boolean)
+    .join(' · ');
 
   const renderGate3Section = () => (
     <section className={`ed-card ${excluded ? 'ed-card--locked' : ''}`}>
@@ -847,22 +1146,448 @@ export function App({ onLogout }: AppProps) {
           <span>C.1</span> Physical Climate Risk
         </div>
         <p className="lead-italic">
-          Assess whether the business has material exposure to physical climate hazards — directly in its operations or assets, or indirectly through its supply chain or workforce.
+          Check if the business faces climate hazards at its sites, supply chain, or workforce.
         </p>
 
-        <div className="ref-trigger-bar ref-trigger-bar--amber">
-          <div>
-            <strong>Hazard lookup guide and pre-filled ratings</strong>
-            <span>ThinkHazard! and WRI Aqueduct · how to check a location, what counts as &quot;exposed&quot;, and ratings for common locations</span>
+        {/* 1. Compact Selected Location Panel */}
+        <div className="phys-location-banner">
+          <div className="phys-location-items">
+            <div className="phys-loc-item">
+              <MapPin size={14} />
+              <span>
+                <strong>Primary Geography:</strong>{' '}
+                {state.geography.trim() || <em>Not set</em>}
+                {state.primaryGeoMeta?.lat != null && state.primaryGeoMeta?.lng != null && (
+                  <small className="phys-loc-coords">
+                    {' '}({state.primaryGeoMeta.lat.toFixed(4)}, {state.primaryGeoMeta.lng.toFixed(4)})
+                  </small>
+                )}
+              </span>
+            </div>
+            <div className="phys-loc-item">
+              <MapPin size={14} />
+              <span>
+                <strong>Site Location:</strong>{' '}
+                {(state.siteLocation || '').trim() || <em>Not set</em>}
+                {state.siteGeoMeta?.lat != null && state.siteGeoMeta?.lng != null && (
+                  <small className="phys-loc-coords">
+                    {' '}({state.siteGeoMeta.lat.toFixed(4)}, {state.siteGeoMeta.lng.toFixed(4)})
+                  </small>
+                )}
+              </span>
+            </div>
           </div>
           <button
             type="button"
-            className="callout-action-btn callout-action-btn--amber"
-            onClick={() => openRefDrawer('haz', 'all')}
+            className="btn-sm"
+            onClick={() => {
+              setViewMode('guided');
+              setStep('deal');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           >
-            <BookOpen size={14} />
-            Open Hazard Lookup Guide
+            Edit Location
           </button>
+        </div>
+
+        {/* 2. Compact External Climate Data Panel */}
+        <div className="phys-retrieval-card">
+          <div className="phys-retrieval-head">
+            <div className="phys-retrieval-title-row">
+              <h5>External Climate Data</h5>
+            </div>
+            <div className="phys-retrieval-actions">
+              <button
+                type="button"
+                className="btn-sm phys-compact-btn"
+                disabled={hazardLoading || !combinedLocationLabel}
+                onClick={() => void runHazardLookup(state.geography, state.siteLocation, false, true)}
+              >
+                <RefreshCw size={11} className={hazardLoading ? 'spin' : ''} />
+                {hazardLoading ? 'Checking…' : 'Refresh'}
+              </button>
+              {state.answers.C1 === 'yes' &&
+                (hazardLookup?.indicators || hazardLookup?.aqueduct?.status === 'available') && (
+                  <button
+                    type="button"
+                    className="btn-sm phys-compact-btn"
+                    onClick={() => hazardLookup && applyHazardLookupResult(hazardLookup, true)}
+                    title="Auto-select matching hazards from retrieved data"
+                  >
+                    <Sparkles size={11} /> Preselect
+                  </button>
+                )}
+            </div>
+          </div>
+
+          <div className="phys-source-grid">
+            <div className="phys-source-box phys-source-box--compact">
+              <div className="phys-source-top">
+                <strong>ThinkHazard!</strong>
+                <span
+                  className={`phys-status-pill ${
+                    hazardLookup?.thinkHazardStatus === 'live'
+                      ? 'is-live'
+                      : hazardLookup?.thinkHazardStatus === 'reference'
+                      ? 'is-ref'
+                      : 'is-warn'
+                  }`}
+                >
+                  {hazardLookup?.thinkHazardStatus === 'live'
+                    ? 'Live'
+                    : hazardLookup?.thinkHazardStatus === 'reference'
+                    ? 'Available'
+                    : hazardLookup?.thinkHazardStatus === 'no-location'
+                    ? 'Set location'
+                    : 'No data'}
+                </span>
+              </div>
+              <p className="phys-source-msg">
+                {hazardLookup?.thinkHazardStatus &&
+                hazardLookup.thinkHazardStatus !== 'unavailable' &&
+                hazardLookup.thinkHazardStatus !== 'no-location' &&
+                hazardLookup.matchedDistrict ? (
+                  <>
+                    <strong>{hazardLookup.matchedDistrict}</strong>
+                    <span className="phys-source-subline">
+                      {hazardLookup.thinkHazardAll11
+                        ? `${hazardLookup.thinkHazardAll11.filter((c) => c.rating !== '—').length}/11 hazards rated · District-level estimate`
+                        : 'District-level estimate'}
+                    </span>
+                  </>
+                ) : (
+                  hazardLookup?.thinkHazardStatus === 'no-location'
+                    ? 'Add a location in Basic Information.'
+                    : 'No matching report found. Verify manually.'
+                )}
+              </p>
+            </div>
+
+            <div className="phys-source-box phys-source-box--compact">
+              <div className="phys-source-top">
+                <strong>WRI Aqueduct 4.0</strong>
+                <span
+                  className={`phys-status-pill ${
+                    hazardLoading
+                      ? 'is-loading'
+                      : hazardLookup?.aqueductStatus === 'available'
+                      ? 'is-live'
+                      : hazardLookup?.aqueductStatus === 'error'
+                      ? 'is-error'
+                      : 'is-warn'
+                  }`}
+                >
+                  {hazardLoading
+                    ? 'Checking…'
+                    : hazardLookup?.aqueductStatus === 'available'
+                    ? 'Matched'
+                    : hazardLookup?.aqueductStatus === 'no-location'
+                    ? 'Add site'
+                    : hazardLookup?.aqueductStatus === 'no-data'
+                    ? 'No data'
+                    : hazardLookup?.aqueductStatus === 'error'
+                    ? 'Error'
+                    : 'Unavailable'}
+                </span>
+              </div>
+              <p className="phys-source-msg">
+                {hazardLoading ? (
+                  'Looking up basin for site coordinates…'
+                ) : hazardLookup?.aqueduct?.status === 'available' ? (
+                  <>
+                    <strong>
+                      Water Stress: {hazardLookup.aqueduct.bws_label || 'No data'}
+                    </strong>
+                    <span className="phys-source-subline">
+                      Basin {hazardLookup.aqueduct.aqid ?? '—'}
+                      {hazardLookup.aqueduct.area_km2 != null
+                        ? ` · ${Math.round(hazardLookup.aqueduct.area_km2).toLocaleString()} km²`
+                        : ''}{' '}
+                      · Basin-level estimate only
+                    </span>
+                  </>
+                ) : hazardLookup?.aqueductStatus === 'no-location' ? (
+                  'Select a site address to load basin water risk.'
+                ) : (
+                  hazardLookup?.aqueductMessage || 'No basin data for this site.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          {/* 3. Expandable "View All Hazard Ratings" (collapsed by default) */}
+          {(hazardLookup?.thinkHazardAll11?.length || hazardLookup?.aqueduct?.status === 'available') ? (
+            <div className="phys-accordion">
+              <button
+                type="button"
+                className="phys-accordion-trigger"
+                aria-expanded={showAllHazardRatings}
+                onClick={() => setShowAllHazardRatings((v) => !v)}
+              >
+                <span className="phys-accordion-title">
+                  {showAllHazardRatings ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  <strong>View All Hazard Ratings</strong>
+                  {hazardLookup?.thinkHazardAll11 && hazardLookup.thinkHazardAll11.length > 0 && (
+                    <span className="phys-accordion-meta">
+                      {hazardLookup.thinkHazardAll11.filter((c) => c.rating !== '—').length}/11 ThinkHazard! rated
+                      {hazardLookup.aqueduct?.status === 'available' ? ' · 8 WRI Basin indicators' : ''}
+                    </span>
+                  )}
+                </span>
+                <span className="phys-accordion-action">
+                  {showAllHazardRatings ? 'Hide' : 'Expand'}
+                </span>
+              </button>
+
+              {showAllHazardRatings && (
+                <div className="phys-accordion-body">
+                  {hazardLookup?.thinkHazardStatus !== 'unavailable' &&
+                    hazardLookup?.thinkHazardStatus !== 'no-location' &&
+                    hazardLookup?.thinkHazardAll11 &&
+                    hazardLookup.thinkHazardAll11.length > 0 && (
+                      <div className="phys-indicators-wrap phys-indicators-wrap--nested">
+                        <div className="phys-indicators-label">
+                          ThinkHazard! (GFDRR) — All 11 Categories
+                          {hazardLookup.matchedDistrict ? ` · ${hazardLookup.matchedDistrict}` : ''}
+                          {` · Updated: ${hazardLookup.thinkHazardLastUpdated}`}
+                        </div>
+                        <div className="phys-indicators-grid phys-indicators-grid--11">
+                          {hazardLookup.thinkHazardAll11.map((cat) => (
+                            <div
+                              key={cat.code}
+                              className={`phys-ind-item ${cat.rating === '—' ? 'is-missing' : ''} ${
+                                !cat.isClimateHazard ? 'is-geophysical' : ''
+                              }`}
+                            >
+                              <span>
+                                {cat.name}{' '}
+                                {!cat.isClimateHazard && (
+                                  <small className="phys-geophys-tag" title="Non-climate geophysical hazard">
+                                    (Geophysical)
+                                  </small>
+                                )}
+                              </span>
+                              {renderHazardPill(cat.rating)}
+                              <small className="phys-ind-meta">
+                                {cat.rating !== '—'
+                                  ? cat.tool1Field
+                                    ? `C1.1 mapped (${cat.code})`
+                                    : `ADM2 screening (${cat.code})`
+                                  : `Data unavailable (${cat.code})`}
+                              </small>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                  {hazardLookup?.aqueduct?.status === 'available' && (
+                    <div className="phys-indicators-wrap">
+                      <div className="phys-indicators-label">
+                        WRI Aqueduct 4.0 — Basin-Level Estimates (aqid {hazardLookup.aqueduct.aqid ?? '—'}
+                        {hazardLookup.aqueduct.name_1 ? `, ${hazardLookup.aqueduct.name_1}` : ''}
+                        {hazardLookup.aqueduct.area_km2 != null
+                          ? `, ${Math.round(hazardLookup.aqueduct.area_km2).toLocaleString()} km²`
+                          : ''}
+                        {' · HydroBASINS L6, not site-specific)'}
+                      </div>
+                      <div className="phys-aqueduct-grid">
+                        {(
+                          [
+                            ['Baseline Water Stress (BWS)', hazardLookup.aqueduct.bws_label, hazardLookup.aqueduct.bws_score, hazardLookup.aqueduct.bws_cat],
+                            ['Water Depletion (BWD)', hazardLookup.aqueduct.bwd_label, hazardLookup.aqueduct.bwd_score, hazardLookup.aqueduct.bwd_cat],
+                            ['Interannual Variability (IAV)', hazardLookup.aqueduct.iav_label, hazardLookup.aqueduct.iav_score, hazardLookup.aqueduct.iav_cat],
+                            ['Seasonal Variability (SEV)', hazardLookup.aqueduct.sev_label, hazardLookup.aqueduct.sev_score, hazardLookup.aqueduct.sev_cat],
+                            ['Groundwater Decline (GTD)', hazardLookup.aqueduct.gtd_label, hazardLookup.aqueduct.gtd_score, hazardLookup.aqueduct.gtd_cat],
+                            ['Riverine Flood Risk (RFR)', hazardLookup.aqueduct.rfr_label, hazardLookup.aqueduct.rfr_score, hazardLookup.aqueduct.rfr_cat],
+                            ['Coastal Flood Risk (CFR)', hazardLookup.aqueduct.cfr_label, hazardLookup.aqueduct.cfr_score, hazardLookup.aqueduct.cfr_cat],
+                            ['Drought Risk (DRR)', hazardLookup.aqueduct.drr_label, hazardLookup.aqueduct.drr_score, hazardLookup.aqueduct.drr_cat],
+                          ] as Array<[string, string | null | undefined, number | null | undefined, number | null | undefined]>
+                        ).map(([label, catLabel, score]) => {
+                          const cleanLabel = (catLabel || '').trim();
+                          const lower = cleanLabel.toLowerCase();
+                          const isNoData = !cleanLabel || lower === 'no data';
+                          const isNoRisk = lower === 'no risk';
+                          const isInsig = lower === 'insignificant trend';
+                          const validScore =
+                            score != null && Number.isFinite(score) && score > -999 && score >= 0
+                              ? score
+                              : null;
+                          const isElevated =
+                            !isNoData &&
+                            !isNoRisk &&
+                            !isInsig &&
+                            lower.includes('high') &&
+                            !lower.includes('low - medium');
+                          const pillCls = isNoData || isInsig
+                            ? 'hz-nd'
+                            : isNoRisk
+                            ? 'hz-L'
+                            : isElevated
+                            ? 'hz-H'
+                            : lower.includes('low')
+                            ? 'hz-L'
+                            : 'hz-M';
+                          return (
+                            <div key={label} className={`phys-ind-item ${isNoData || isInsig ? 'is-missing' : ''}`}>
+                              <span>{label}</span>
+                              <span className={`hz-pill ${pillCls}`}>
+                                {isNoData ? 'Data unavailable' : cleanLabel}
+                              </span>
+                              <small className="phys-ind-meta">
+                                {validScore != null
+                                  ? `Score: ${validScore.toFixed(2)} / 5 · Basin est.`
+                                  : isInsig
+                                  ? 'No numeric score reported'
+                                  : 'Score N/A · Basin est.'}
+                                {isElevated && (
+                                  <span className="phys-suggest-tag" title="Suggestion for manual review only — does not auto-change screening answers">
+                                    Review suggested
+                                  </span>
+                                )}
+                              </small>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <small className="phys-cckp-note">
+                        Source: WRI Aqueduct 4.0 (CC BY 4.0) · {hazardLookup.aqueduct.reference_period || 'Baseline annual (Y2023M07D05)'} · Updated {hazardLookup.aqueduct.last_updated || '2023-08-07'}. Indicators represent basin-level estimates for review only and do not auto-change C1 answers or final classification.
+                      </small>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* 4. Expandable Supplementary Climate Context, Official Links & Source Info (collapsed by default) */}
+          <div className="phys-accordion">
+            <button
+              type="button"
+              className="phys-accordion-trigger"
+              aria-expanded={showClimateContext}
+              onClick={() => setShowClimateContext((v) => !v)}
+            >
+              <span className="phys-accordion-title">
+                {showClimateContext ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <strong>Supplementary Climate Context &amp; Sources</strong>
+                <span className="phys-accordion-meta">
+                  Official links · World Bank trends · Licences
+                </span>
+              </span>
+              <span className="phys-accordion-action">
+                {showClimateContext ? 'Hide' : 'Show'}
+              </span>
+            </button>
+
+            {showClimateContext && (
+              <div className="phys-accordion-body">
+                <div className="phys-links-bar phys-links-bar--nested">
+                  <span className="phys-links-label">Official links:</span>
+                  <a
+                    href={
+                      hazardLookup?.reportUrl && hazardLookup.reportUrl !== 'https://thinkhazard.org'
+                        ? hazardLookup.reportUrl
+                        : 'https://thinkhazard.org/'
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ext-link"
+                  >
+                    {hazardLookup?.reportUrl && hazardLookup.reportUrl !== 'https://thinkhazard.org'
+                      ? 'ThinkHazard! Report'
+                      : 'ThinkHazard!'}{' '}
+                    <ExternalLink size={11} />
+                  </a>
+                  <a
+                    href="https://www.wri.org/aqueduct"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ext-link"
+                  >
+                    WRI Aqueduct Atlas <ExternalLink size={11} />
+                  </a>
+                  <a
+                    href="https://www.wri.org/data/aqueduct-global-maps-40-data"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ext-link"
+                  >
+                    WRI Aqueduct 4.0 Dataset <ExternalLink size={11} />
+                  </a>
+                  <button
+                    type="button"
+                    className="inline-link-btn phys-guide-btn"
+                    onClick={() => openRefDrawer('haz', 'all')}
+                  >
+                    <BookOpen size={12} /> Hazard Guide
+                  </button>
+                </div>
+
+                {hazardLookup?.isBroaderGeography && hazardLookup.matchedDistrict && (
+                  <div className="phys-broader-banner">
+                    <AlertTriangle size={14} />
+                    <span>
+                      <strong>Note:</strong> ThinkHazard! shows district-level data ({hazardLookup.matchedDistrict}) and WRI shows basin-level estimates. Check exact site risk separately. Missing data never means Low risk.
+                    </span>
+                  </div>
+                )}
+
+                {hazardLookup?.cckpContext && (
+                  <div className="phys-cckp-box">
+                    <div className="phys-cckp-head">
+                      <strong>World Bank Climate Trends (India)</strong>
+                      <span>
+                        {hazardLookup.cckpContext.status === 'available'
+                          ? hazardLookup.cckpContext.referencePeriod
+                          : 'Unavailable'}
+                      </span>
+                    </div>
+                    {hazardLookup.cckpContext.status === 'available' ? (
+                      <div className="phys-cckp-metrics">
+                        <span>
+                          Avg Temp (1991–2020):{' '}
+                          <strong>{hazardLookup.cckpContext.baselineMeanTempC ?? '—'} °C</strong>
+                        </span>
+                        <span>
+                          Projected Max Temp (2040–2059):{' '}
+                          <strong>{hazardLookup.cckpContext.projected2040MaxTempC ?? '—'} °C</strong>
+                        </span>
+                        <span>
+                          Rainfall:{' '}
+                          <strong>
+                            {hazardLookup.cckpContext.baselineAnnualPrecipMm ?? '—'} →{' '}
+                            {hazardLookup.cckpContext.projected2040AnnualPrecipMm ?? '—'} mm/yr
+                          </strong>
+                        </span>
+                      </div>
+                    ) : (
+                      <p className="phys-source-msg" style={{ marginTop: 4 }}>
+                        {hazardLookup.cckpContext.message || 'World Bank data unavailable.'}
+                      </p>
+                    )}
+                    <small className="phys-cckp-note">
+                      Background context only. Does not change your C1 answers or final classification.
+                    </small>
+                  </div>
+                )}
+
+                {hazardLookup?.checkedSources && hazardLookup.checkedSources.length > 0 && (
+                  <div className="phys-sources-audit">
+                    <div className="phys-sources-audit-title">Data sources &amp; licences:</div>
+                    <div className="phys-sources-audit-list">
+                      {hazardLookup.checkedSources.map((src) => (
+                        <span key={src.id} className={`phys-audit-chip is-${src.status}`}>
+                          <strong>{src.name}:</strong>{' '}
+                          {src.status === 'available' ? 'Loaded' : 'Unavailable'} · {src.license}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="questions-stack">
@@ -873,15 +1598,8 @@ export function App({ onLogout }: AppProps) {
               answer={state.answers[q.id]}
               note={state.notes[q.id] || ''}
               hazards={state.hazards}
-              hazardVisible={
-                state.answers.C1 === 'yes' ||
-                state.hazards.hFlood ||
-                state.hazards.hDrought ||
-                state.hazards.hHeat ||
-                state.hazards.hCyclone ||
-                state.hazards.hSLR ||
-                Boolean(state.hazards.hazardLoc)
-              }
+              locationLabel={combinedLocationLabel}
+              hazardVisible={state.answers.C1 === 'yes'}
               highlighted={flashId === q.id}
               onAnswer={handleAnswer}
               onNoteChange={handleNote}
@@ -969,12 +1687,12 @@ export function App({ onLogout }: AppProps) {
             <div>
               <h3>Classification Decision — Gate 4</h3>
               <p>
-                Record the classification, rationale, and action triggers. Climate-Neutral is the residual where no material findings arise in A, B, or C.
+                Review the final classification, rationale, and next steps.
               </p>
             </div>
           </div>
           <div className="ed-card-body">
-            <h4 className="block-heading">D.1 Classification hierarchy — apply in order</h4>
+            <h4 className="block-heading">D.1 Classification hierarchy</h4>
             <div className="table-scroll" style={{ marginBottom: 22 }}>
               <table className="class-matrix">
                 <thead>
@@ -1137,7 +1855,7 @@ export function App({ onLogout }: AppProps) {
               </label>
               <textarea
                 id="rationale"
-                rows={4}
+                rows={5}
                 value={state.rationale}
                 placeholder="Drafted automatically once a classification is reached — then edit to add company-specific evidence."
                 onChange={(e) =>
@@ -1152,7 +1870,7 @@ export function App({ onLogout }: AppProps) {
                 <span>
                   {state.rationaleEdited
                     ? 'Edited by you — automatic updates paused.'
-                    : 'Auto-drafted from your answers. Edit freely — your edits are kept.'}
+                    : 'Auto-drafted from your answers and evidence notes. Edit freely — your edits are kept.'}
                 </span>
                 <button
                   type="button"
@@ -1174,36 +1892,61 @@ export function App({ onLogout }: AppProps) {
 
             {showMetricField && (
               <div className="metric-block">
-                <h4 className="block-heading">
-                  D.3 Carbon-avoided / climate impact metric [Climate-Positive only]
+                <h4 className="block-heading" style={{ margin: 0 }}>
+                  D.3 Climate impact metrics [Climate-Positive only]
                 </h4>
-                <div className="info-callout info-callout--teal">
-                  <h4>Box 1 — Illustrative carbon-avoided or climate-impact metrics</h4>
+                <div className="info-callout info-callout--teal" style={{ marginTop: 10 }}>
+                  <h4>Box 1 — Example climate impact metrics</h4>
                   <p>
-                    Examples include estimated tonnes of GHG emissions avoided annually through a resource- or energy-efficiency measure (e.g., a solar rooftop installation, efficient boiler or motor replacement, or reduced diesel-generator use); reduction in water or energy intensity per unit of output; or the number of smallholder farmers or suppliers supported to adopt climate-resilient or low-carbon practices. The specific metric and methodology shall be confirmed and validated during ESDD (see Stage 3).
+                    Examples: tonnes of GHG avoided per year (e.g., rooftop solar, efficient motors, less diesel use), lower water or energy use per unit of output, or farmers/suppliers adopting climate-smart practices. The final metric is checked during ESDD.
                   </p>
                 </div>
-                <div className="form-grid" style={{ marginTop: 12 }}>
-                  <div className="field-group">
-                    <label htmlFor="metric">Proposed metric</label>
-                    <input
-                      id="metric"
-                      type="text"
-                      value={state.metric}
-                      placeholder="e.g. tonnes of GHG emissions avoided per year"
-                      onChange={(e) => setField('metric', e.target.value)}
-                    />
-                  </div>
-                  <div className="field-group">
-                    <label htmlFor="metricbasis">Basis / calculation approach</label>
-                    <input
-                      id="metricbasis"
-                      type="text"
-                      value={state.metricbasis}
-                      placeholder="Brief note on methodology — to be confirmed at ESDD"
-                      onChange={(e) => setField('metricbasis', e.target.value)}
-                    />
-                  </div>
+
+                <div className="metrics-header-row">
+                  <h5 className="metrics-subheading">Metrics</h5>
+                  <button
+                    type="button"
+                    className="btn-sm btn-add-metric"
+                    onClick={handleAddMetric}
+                  >
+                    <Plus size={13} /> Add Metric
+                  </button>
+                </div>
+
+                <div className="metrics-list">
+                  {getNormalizedMetrics(state).length === 0 ? (
+                    <div className="metrics-empty">
+                      <span>No metrics added yet.</span>
+                    </div>
+                  ) : (
+                    getNormalizedMetrics(state).map((m, idx) => (
+                      <div key={m.id} className="metric-entry-card">
+                        <div className="metric-entry-head">
+                          <span className="metric-entry-num">Metric #{idx + 1}</span>
+                          <button
+                            type="button"
+                            className="btn-sm btn-sm--danger"
+                            onClick={() => handleRemoveMetric(m.id)}
+                            aria-label={`Remove metric ${idx + 1}`}
+                          >
+                            <Trash2 size={12} /> Remove
+                          </button>
+                        </div>
+                        <div className="metric-entry-grid">
+                          <div className="field-group">
+                            <label htmlFor={`metric-name-${m.id}`}>Proposed metric</label>
+                            <input
+                              id={`metric-name-${m.id}`}
+                              type="text"
+                              value={m.name}
+                              placeholder="e.g. GHG emissions avoided annually"
+                              onChange={(e) => handleUpdateMetric(m.id, e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             )}
@@ -1405,11 +2148,6 @@ export function App({ onLogout }: AppProps) {
           <div className="kpi-val">{savedList.length > 0 ? escalationCount : '—'}</div>
           <div className="kpi-sub">Requires attention</div>
         </div>
-        <div className="kpi-card">
-          <div className="kpi-label">Information Gaps</div>
-          <div className="kpi-val">{savedList.length > 0 ? gapCount : '—'}</div>
-          <div className="kpi-sub">Unresolved screening items</div>
-        </div>
       </div>
 
       <div className="overview-split">
@@ -1488,7 +2226,9 @@ export function App({ onLogout }: AppProps) {
                     >
                       <td>
                         <div className="td-company">{item.state.company || 'Untitled deal'}</div>
-                        <div className="td-geo">{item.state.geography || '—'}</div>
+                        <div className="td-geo">
+                          {[item.state.geography, item.state.siteLocation].filter(Boolean).join(' · ') || '—'}
+                        </div>
                       </td>
                       <td>{item.state.sector || '—'}</td>
                       <td>
@@ -1674,7 +2414,9 @@ export function App({ onLogout }: AppProps) {
                   <tr key={item.id}>
                     <td>
                       <div className="td-company">{item.state.company || 'Untitled deal'}</div>
-                      <div className="td-geo">{item.state.geography || '—'}</div>
+                      <div className="td-geo">
+                        {[item.state.geography, item.state.siteLocation].filter(Boolean).join(' · ') || '—'}
+                      </div>
                     </td>
                     <td>{item.state.sector || '—'}</td>
                     <td>
@@ -1738,22 +2480,6 @@ export function App({ onLogout }: AppProps) {
           <p className="page-subtitle">
             Classify the proposed investment before completing the Screening Memo. Apply the four gates (Sections A–D) in order. Answer &quot;?&quot; when you cannot confirm — it is recorded as an information gap, not a risk.
           </p>
-          <div className="page-meta-line">
-            <span className="status-dot" />
-            <span>Applies to: All Aavishkaar funds</span>
-            <span>·</span>
-            <span>Lead owner: Investment Team</span>
-            <span>·</span>
-            <span>Time budget: ~20 minutes per deal</span>
-            <span>·</span>
-            <button
-              type="button"
-              className="inline-link-btn"
-              onClick={() => openRegDrawer('R1')}
-            >
-              Regulatory register: As of {formatRegDate(REG_META.asOf)}
-            </button>
-          </div>
         </div>
 
         <div className="hero-actions">
@@ -2010,7 +2736,13 @@ export function App({ onLogout }: AppProps) {
               }}
             />
           )}
-          {refTab === 'trans' && <TransitionGuideContent onOpenReg={openRegDrawer} />}
+          {refTab === 'trans' && (
+            <TransitionGuideContent
+              onOpenReg={openRegDrawer}
+              selectedSector={state.sector}
+              isScreeningContext={false}
+            />
+          )}
           {refTab === 'reg' && <RegulatoryRegisterContent />}
         </div>
       </div>
@@ -2270,7 +3002,14 @@ export function App({ onLogout }: AppProps) {
               {drawer.type === 'excl' && <ExclusionReferenceContent activeAnchor={drawer.target} />}
               {drawer.type === 'elig' && <EligibleActivitiesContent highlightId={drawer.target} />}
               {drawer.type === 'haz' && <HazardGuideContent onApplyHazard={handleApplyHazardLoc} />}
-              {drawer.type === 'trans' && <TransitionGuideContent onOpenReg={openRegDrawer} />}
+              {drawer.type === 'trans' && (
+                <TransitionGuideContent
+                  onOpenReg={openRegDrawer}
+                  activeQuestion={drawer.target}
+                  selectedSector={state.sector}
+                  isScreeningContext={true}
+                />
+              )}
               {drawer.type === 'reg' && <RegulatoryRegisterContent highlightId={drawer.target} />}
             </div>
           </div>

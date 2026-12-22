@@ -165,91 +165,127 @@ export const ExclusionReferenceContent: React.FC<{ activeAnchor?: string }> = ({
 };
 
 export const EligibleActivitiesContent: React.FC<{ highlightId?: string }> = ({ highlightId }) => {
+  const isSpecificQ = Boolean(highlightId && /^B[1-6]$/.test(highlightId));
+  const [selectedQ, setSelectedQ] = useState<string>(isSpecificQ ? highlightId! : 'all');
+
   useEffect(() => {
-    if (!highlightId || highlightId === 'all') return;
-    const row = document.getElementById(`el-${highlightId}`);
-    if (row) {
-      setTimeout(() => row.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    if (highlightId && /^B[1-6]$/.test(highlightId)) {
+      setSelectedQ(highlightId);
+    } else {
+      setSelectedQ('all');
     }
   }, [highlightId]);
+
+  const visibleItems =
+    selectedQ === 'all'
+      ? ELIGIBLE_ACTIVITIES
+      : ELIGIBLE_ACTIVITIES.filter((item) => item.id === selectedQ);
+
+  const showAdaptationTest =
+    selectedQ === 'all' || selectedQ === 'B5' || selectedQ === 'B6';
 
   return (
     <div className="ref-content">
       <div className="ref-banner ref-banner--green">
         <p>
-          <strong>Climate-Positive eligible activities (B1–B6)</strong> · Aligned to the MDB Common Principles for Climate Mitigation Finance Tracking (2023) and the MDB Joint Methodology for Adaptation Finance (2022)
+          <strong>Climate-Positive eligible activities ({selectedQ === 'all' ? 'B1–B6' : selectedQ})</strong> · MDB Common Principles (2023) &amp; Joint Adaptation Methodology (2022)
         </p>
       </div>
 
-      <div className="el-tests">
+      {/* Compact 3-gate rule */}
+      <div className="el-tests el-tests--compact">
         <div className="el-test-card">
           <span className="el-n">1</span>
           <div>
-            <strong>Eligible activity.</strong> The activity is on the list below: it reduces emissions against a conventional alternative (mitigation), or, for B5–B6, it passes the MDB three-step adaptation test.
+            <strong>Eligible activity:</strong> Listed below (mitigation against a conventional alternative, or MDB 3-step adaptation test for B5–B6).
           </div>
         </div>
         <div className="el-test-card">
           <span className="el-n">2</span>
           <div>
-            <strong>Material.</strong> About 20% or more of revenue or capex, or the core product line (the materiality check below the questions).
+            <strong>Material:</strong> ~20%+ of revenue/capex, or the core product line.
           </div>
         </div>
         <div className="el-test-card">
           <span className="el-n">3</span>
           <div>
-            <strong>Real today.</strong> Installed, contracted or already earning revenue, and verifiable. Plans, pledges and intentions do not count; record them as opportunities for IRC.
+            <strong>Real today:</strong> Installed, contracted, or earning revenue. Plans/pledges do not count.
           </div>
         </div>
       </div>
 
-      <div className="info-callout info-callout--teal">
+      {/* General "Never Climate-Positive on their own" retained as a separate compact guidance section */}
+      <div className="info-callout info-callout--red info-callout--compact">
         <p>
-          <strong>MDB three-step adaptation test (B5, B6):</strong> (1) a documented climate vulnerability in the location or value chain; (2) a stated intent to reduce it; (3) a direct link between the activity and that vulnerability. All three are required.
+          <strong>Never Climate-Positive on their own:</strong> buying carbon credits, offsets or renewable-energy certificates; any fossil-fuel activity (including efficiency upgrades at coal assets and gas-based alternatives); ESG policies, targets or labels without an operating activity behind them.
         </p>
       </div>
 
-      <div className="info-callout info-callout--red">
-        <p>
-          <strong>Never Climate-Positive on their own:</strong> buying carbon credits, offsets or renewable-energy certificates; any fossil-fuel activity, including efficiency upgrades at coal assets and gas-based alternatives; ESG policies, targets or labels without an operating activity behind them.
-        </p>
+      {showAdaptationTest && (
+        <div className="info-callout info-callout--teal info-callout--compact">
+          <p>
+            <strong>MDB three-step adaptation test (B5, B6):</strong> (1) documented climate vulnerability in the location/value chain; (2) stated intent to reduce it; (3) direct link between the activity and that vulnerability. All three are required.
+          </p>
+        </div>
+      )}
+
+      <div className="ref-filter-bar">
+        <div className="subtabs" style={{ margin: 0 }}>
+          <button
+            type="button"
+            className={`subtab ${selectedQ === 'all' ? 'active' : ''}`}
+            onClick={() => setSelectedQ('all')}
+          >
+            All (B1–B6)
+          </button>
+          {ELIGIBLE_ACTIVITIES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`subtab ${selectedQ === item.id ? 'active' : ''}`}
+              onClick={() => setSelectedQ(item.id)}
+            >
+              {item.id}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="table-scroll">
-        <table className="ref-table el-table">
-          <thead>
-            <tr>
-              <th style={{ width: 46 }}>Q</th>
-              <th style={{ width: '22%' }}>Activity type</th>
-              <th>Qualifies (examples and minimum conditions)</th>
-              <th style={{ width: '30%' }}>Does not qualify</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ELIGIBLE_ACTIVITIES.map((item) => (
-              <tr key={item.id} id={`el-${item.id}`} className={highlightId === item.id ? 'row-hl' : ''}>
-                <td className="el-ref">{item.id}</td>
-                <td>
-                  <strong>{item.title}</strong>
-                  <div className="el-cat">{item.cat}</div>
-                </td>
-                <td>
-                  <ul className="el-yes">
-                    {item.yes.map((y, i) => (
-                      <li key={i}>{y}</li>
-                    ))}
-                  </ul>
-                </td>
-                <td>
-                  <ul className="el-no">
-                    {item.no.map((n, i) => (
-                      <li key={i}>{n}</li>
-                    ))}
-                  </ul>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="el-cards-list">
+        {visibleItems.map((item) => (
+          <div
+            key={item.id}
+            id={`el-${item.id}`}
+            className={`el-guide-card ${highlightId === item.id ? 'is-focused' : ''}`}
+          >
+            <div className="el-guide-head">
+              <span className="el-ref-badge">{item.id}</span>
+              <div>
+                <h5>{item.title}</h5>
+                <div className="el-cat">{item.cat}</div>
+              </div>
+            </div>
+
+            <div className="el-guide-cols">
+              <div className="el-guide-col el-guide-col--yes">
+                <div className="el-col-label">Qualifies (examples &amp; minimum conditions)</div>
+                <ul className="el-yes">
+                  {item.yes.map((y, i) => (
+                    <li key={i}>{y}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="el-guide-col el-guide-col--no">
+                <div className="el-col-label">Does not qualify</div>
+                <ul className="el-no">
+                  {item.no.map((n, i) => (
+                    <li key={i}>{n}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
 
       <p className="ex-note">
@@ -434,10 +470,55 @@ export const HazardGuideContent: React.FC<{ onApplyHazard: (idx: number) => void
   );
 };
 
-export const TransitionGuideContent: React.FC<{ onOpenReg: (id: string) => void }> = ({
-  onOpenReg,
-}) => {
+export const TransitionGuideContent: React.FC<{
+  onOpenReg: (id: string) => void;
+  activeQuestion?: string;
+  selectedSector?: string;
+  isScreeningContext?: boolean;
+}> = ({ onOpenReg, activeQuestion, selectedSector = '', isScreeningContext = false }) => {
   const [tab, setTab] = useState<'all' | 'when' | 'sector' | 'examples'>('all');
+  const isSpecificQ = Boolean(activeQuestion && /^C2\.[1-5]$/.test(activeQuestion));
+  const [questionFilter, setQuestionFilter] = useState<string>(isSpecificQ ? activeQuestion! : 'all');
+
+  useEffect(() => {
+    if (activeQuestion && /^C2\.[1-5]$/.test(activeQuestion)) {
+      setQuestionFilter(activeQuestion);
+    } else {
+      setQuestionFilter('all');
+    }
+  }, [activeQuestion]);
+
+  const trimmedSector = selectedSector.trim();
+  const normalizedSector = trimmedSector.toLowerCase();
+
+  const matchedSectorRow = normalizedSector
+    ? TRANS_SECTOR_TABLE.find(
+        (row) =>
+          row.canonical.toLowerCase() === normalizedSector ||
+          row.sector.toLowerCase() === normalizedSector
+      ) || null
+    : null;
+
+  const isCustomUnmatchedSector = Boolean(trimmedSector) && !matchedSectorRow;
+
+  const visibleWhenRows =
+    questionFilter === 'all'
+      ? TRANS_WHEN_YES
+      : TRANS_WHEN_YES.filter((row) => row.q === questionFilter);
+
+  const visibleSectorRows = matchedSectorRow
+    ? [matchedSectorRow]
+    : !trimmedSector && !isScreeningContext
+    ? TRANS_SECTOR_TABLE
+    : [];
+
+  const visibleExamples = matchedSectorRow
+    ? TRANS_WORKED_EXAMPLES.filter((ex) =>
+        ex.sectors.some((s) => s.toLowerCase() === matchedSectorRow.canonical.toLowerCase())
+      )
+    : !trimmedSector && !isScreeningContext
+    ? TRANS_WORKED_EXAMPLES
+    : [];
 
   return (
     <div className="ref-content">
@@ -454,7 +535,29 @@ export const TransitionGuideContent: React.FC<{ onOpenReg: (id: string) => void 
 
       {(tab === 'all' || tab === 'when') && (
         <div className="ref-section-block">
-          <h5 className="tr-h5">1. When to answer Yes</h5>
+          <div className="tr-section-head">
+            <h5 className="tr-h5">1. When to answer Yes</h5>
+            <div className="subtabs" style={{ margin: 0 }}>
+              <button
+                type="button"
+                className={`subtab ${questionFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setQuestionFilter('all')}
+              >
+                All (C2.1–C2.5)
+              </button>
+              {TRANS_WHEN_YES.map((r) => (
+                <button
+                  key={r.q}
+                  type="button"
+                  className={`subtab ${questionFilter === r.q ? 'active' : ''}`}
+                  onClick={() => setQuestionFilter(r.q)}
+                >
+                  {r.q}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="table-scroll">
             <table className="ref-table tr-table">
               <thead>
@@ -466,7 +569,7 @@ export const TransitionGuideContent: React.FC<{ onOpenReg: (id: string) => void 
                 </tr>
               </thead>
               <tbody>
-                {TRANS_WHEN_YES.map((row) => (
+                {visibleWhenRows.map((row) => (
                   <tr key={row.q}>
                     <td className="tr-ref">{row.q}</td>
                     <td><strong>{row.title}</strong></td>
@@ -494,33 +597,54 @@ export const TransitionGuideContent: React.FC<{ onOpenReg: (id: string) => void 
 
       {(tab === 'all' || tab === 'sector') && (
         <div className="ref-section-block">
-          <h5 className="tr-h5">2. Typical exposure by sector</h5>
-          <div className="table-scroll">
-            <table className="ref-table tr-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '20%' }}>Sector (Tool 1)</th>
-                  <th style={{ width: 88 }}>Typical exposure</th>
-                  <th>Main drivers</th>
-                  <th style={{ width: 96 }}>Tool 1 questions</th>
-                  <th style={{ width: '22%' }}>Follow-up at IRC (Tool 2)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TRANS_SECTOR_TABLE.map((row) => (
-                  <tr key={row.sector}>
-                    <td><strong>{row.sector}</strong></td>
-                    <td className="hz-td">
-                      <span className={`tr-pill tr-${row.cls}`}>{row.level}</span>
-                    </td>
-                    <td><RegText text={row.drivers} onOpenReg={onOpenReg} /></td>
-                    <td className="tr-q">{row.qs}</td>
-                    <td className="tr-t2">{row.t2}</td>
+          <h5 className="tr-h5">
+            2. Typical exposure by sector
+            {matchedSectorRow && (
+              <span className="tr-filter-pill">Filtered to: {matchedSectorRow.canonical}</span>
+            )}
+          </h5>
+
+          {isCustomUnmatchedSector ? (
+            <div className="info-callout info-callout--amber">
+              <p>
+                <strong>Custom sector (&quot;{trimmedSector}&quot;):</strong> No predefined Transition Risk sector reference exists for this custom sector. Assess C2.1–C2.5 from first principles based on the company&apos;s fuel mix, regulatory exposure, EU/buyer requirements, and technology substitution risk.
+              </p>
+            </div>
+          ) : visibleSectorRows.length === 0 ? (
+            <div className="info-callout info-callout--teal">
+              <p>
+                No sector is selected in <strong>Basic Information</strong> yet. Select or enter a sector in Basic Information to view its sector-specific typical exposure.
+              </p>
+            </div>
+          ) : (
+            <div className="table-scroll">
+              <table className="ref-table tr-table">
+                <thead>
+                  <tr>
+                    <th style={{ width: '20%' }}>Sector (Tool 1)</th>
+                    <th style={{ width: 88 }}>Typical exposure</th>
+                    <th>Main drivers</th>
+                    <th style={{ width: 96 }}>Tool 1 questions</th>
+                    <th style={{ width: '22%' }}>Follow-up at IRC (Tool 2)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {visibleSectorRows.map((row) => (
+                    <tr key={row.sector}>
+                      <td><strong>{row.sector}</strong></td>
+                      <td className="hz-td">
+                        <span className={`tr-pill tr-${row.cls}`}>{row.level}</span>
+                      </td>
+                      <td><RegText text={row.drivers} onOpenReg={onOpenReg} /></td>
+                      <td className="tr-q">{row.qs}</td>
+                      <td className="tr-t2">{row.t2}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <p className="ex-note">
             &quot;Typical exposure&quot; is a starting view for the sector, not the answer for the company — the company&apos;s own facts decide C2.1–C2.5.
           </p>
@@ -529,27 +653,53 @@ export const TransitionGuideContent: React.FC<{ onOpenReg: (id: string) => void 
 
       {(tab === 'all' || tab === 'examples') && (
         <div className="ref-section-block">
-          <h5 className="tr-h5">3. Worked examples</h5>
-          <div className="table-scroll">
-            <table className="ref-table">
-              <thead>
-                <tr>
-                  <th>Situation</th>
-                  <th style={{ width: 70 }}>Answer</th>
-                  <th style={{ width: '34%' }}>Question(s)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {TRANS_WORKED_EXAMPLES.map((ex, idx) => (
-                  <tr key={idx}>
-                    <td>{ex.sit}</td>
-                    <td className={`judgement-cell ${ex.m ? 'is-mat' : 'is-inc'}`}>{ex.ans}</td>
-                    <td><RegText text={ex.qs} onOpenReg={onOpenReg} /></td>
+          <h5 className="tr-h5">
+            3. Worked examples
+            {matchedSectorRow && (
+              <span className="tr-filter-pill">Relevant to: {matchedSectorRow.canonical}</span>
+            )}
+          </h5>
+
+          {isCustomUnmatchedSector ? (
+            <div className="info-callout info-callout--amber">
+              <p>
+                No sector-specific worked examples are available for custom sector <strong>&quot;{trimmedSector}&quot;</strong>.
+              </p>
+            </div>
+          ) : !trimmedSector && isScreeningContext ? (
+            <div className="info-callout info-callout--teal">
+              <p>
+                Select a sector in <strong>Basic Information</strong> to view worked examples relevant to your deal.
+              </p>
+            </div>
+          ) : visibleExamples.length === 0 ? (
+            <div className="info-callout info-callout--teal">
+              <p>
+                No sector-specific worked examples are listed for <strong>{matchedSectorRow?.canonical || trimmedSector}</strong>. Refer to the &quot;When to answer Yes&quot; criteria and sector drivers above.
+              </p>
+            </div>
+          ) : (
+            <div className="table-scroll">
+              <table className="ref-table">
+                <thead>
+                  <tr>
+                    <th>Situation</th>
+                    <th style={{ width: 70 }}>Answer</th>
+                    <th style={{ width: '34%' }}>Question(s)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {visibleExamples.map((ex, idx) => (
+                    <tr key={idx}>
+                      <td>{ex.sit}</td>
+                      <td className={`judgement-cell ${ex.m ? 'is-mat' : 'is-inc'}`}>{ex.ans}</td>
+                      <td><RegText text={ex.qs} onOpenReg={onOpenReg} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>

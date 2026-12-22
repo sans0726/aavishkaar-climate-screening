@@ -1,4 +1,5 @@
-import { ClassCode, ScreeningState, computeAutoClass, getEffectiveClass, getUnknownList, propItemsText } from './screeningLogic';
+import { SECTOR_CARD } from '../data/screeningData';
+import { ClassCode, ProposedMetricItem, ScreeningState, computeAutoClass, getEffectiveClass, getUnknownList, propItemsText } from './screeningLogic';
 
 export type AssessmentStatus = 'Draft' | 'In Progress' | 'Under Review' | 'Approved' | 'Escalated';
 
@@ -14,10 +15,18 @@ const STORAGE_KEY = 'aavishkaar_tool1_assessments_v1';
 
 export const todayISO = (): string => new Date().toISOString().slice(0, 10);
 
+export const createEmptyMetric = (): ProposedMetricItem => ({
+  id: `metric-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  name: '',
+});
+
 export const createBlankState = (): ScreeningState => ({
   company: '',
   sector: '',
   geography: '',
+  siteLocation: '',
+  primaryGeoMeta: null,
+  siteGeoMeta: null,
   sectorRef: '',
   bizmodel: '',
   eu: '',
@@ -40,6 +49,7 @@ export const createBlankState = (): ScreeningState => ({
   rationaleEdited: false,
   metric: '',
   metricbasis: '',
+  metrics: [{ id: 'metric-1', name: '' }],
   currentFlag: null,
   manualFlag: false,
   prepName: '',
@@ -49,6 +59,49 @@ export const createBlankState = (): ScreeningState => ({
   confirmed: '',
 });
 
+export function normalizeScreeningState(raw: Partial<ScreeningState> | undefined): ScreeningState {
+  const blank = createBlankState();
+  if (!raw) return blank;
+
+  let sector = raw.sector ?? '';
+  let sectorRef = raw.sectorRef ?? '';
+  if (!sector && sectorRef !== '' && SECTOR_CARD[Number(sectorRef)]) {
+    sector = SECTOR_CARD[Number(sectorRef)].name;
+  } else if (sector && sectorRef === '') {
+    const idx = SECTOR_CARD.findIndex((s) => s.name.toLowerCase() === sector.trim().toLowerCase());
+    if (idx >= 0) sectorRef = String(idx);
+  }
+
+  let metrics: ProposedMetricItem[];
+  if (Array.isArray(raw.metrics) && raw.metrics.length > 0) {
+    metrics = raw.metrics.map((m, idx) => ({
+      id: m.id || `metric-${idx + 1}`,
+      name: m.name || '',
+    }));
+  } else if (raw.metric && raw.metric.trim()) {
+    metrics = [{ id: 'metric-1', name: raw.metric.trim() }];
+  } else {
+    metrics = [{ id: 'metric-1', name: '' }];
+  }
+
+  return {
+    ...blank,
+    ...raw,
+    sector,
+    sectorRef,
+    siteLocation: raw.siteLocation ?? '',
+    primaryGeoMeta: raw.primaryGeoMeta ?? null,
+    siteGeoMeta: raw.siteGeoMeta ?? null,
+    answers: raw.answers ? { ...raw.answers } : {},
+    notes: raw.notes ? { ...raw.notes } : {},
+    hazards: {
+      ...blank.hazards,
+      ...(raw.hazards || {}),
+    },
+    metrics,
+  };
+}
+
 export const ILLUSTRATIVE_PREVIEW_RECORDS: SavedAssessment[] = [];
 
 export function loadSavedAssessments(): SavedAssessment[] {
@@ -56,7 +109,11 @@ export function loadSavedAssessments(): SavedAssessment[] {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => ({
+      ...item,
+      state: normalizeScreeningState(item.state),
+    }));
   } catch {
     return [];
   }

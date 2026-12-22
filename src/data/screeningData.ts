@@ -567,7 +567,7 @@ export const QUESTIONS_C2: QuestionDef[] = [
     text: 'Is the business in a sector undergoing active low-carbon technology transition?',
     hint: 'Key flag: ICE-to-EV transition for automotive component manufacturers in India',
     placeholder: 'Notes…',
-    refLinks: [{ label: 'Transition guide', target: 'trans', type: 'trans' }],
+    refLinks: [{ label: 'Transition guide', target: 'C2.1', type: 'trans' }],
   },
   {
     id: 'C7',
@@ -576,7 +576,7 @@ export const QUESTIONS_C2: QuestionDef[] = [
     text: 'Does the business depend materially on fossil fuels or carbon-intensive energy in its operations?',
     hint: 'e.g. diesel generators, coal-fired boilers, heavy grid electricity dependency in coal-intensive grids',
     placeholder: 'Notes…',
-    refLinks: [{ label: 'Transition guide', target: 'trans', type: 'trans' }],
+    refLinks: [{ label: 'Transition guide', target: 'C2.2', type: 'trans' }],
   },
   {
     id: 'C8',
@@ -585,7 +585,7 @@ export const QUESTIONS_C2: QuestionDef[] = [
     text: 'Could climate-related regulation materially affect the business model or operating costs over the investment horizon?',
     hint: 'e.g. domestic carbon markets {R4}, import-market rules {R1} {R2}, NDC-linked sector policy {R5} {R6}, central-bank climate and ESRM rules {R7} {R8}. Specific thresholds and dates sit in the Regulatory Reference Register — check the current status there, not in this hint.',
     placeholder: 'Notes…',
-    refLinks: [{ label: 'Transition guide', target: 'trans', type: 'trans' }],
+    refLinks: [{ label: 'Transition guide', target: 'C2.3', type: 'trans' }],
   },
   {
     id: 'C9',
@@ -596,7 +596,7 @@ export const QUESTIONS_C2: QuestionDef[] = [
     badgeType: 'flag',
     hint: 'e.g. brand or buyer requests for supplier GHG data, science-based targets or a decarbonisation roadmap; EU importers requesting embedded-emissions data {R1}; supply-chain due diligence cascaded by EU buyers {R3}',
     placeholder: 'Notes…',
-    refLinks: [{ label: 'Transition guide', target: 'trans', type: 'trans' }],
+    refLinks: [{ label: 'Transition guide', target: 'C2.4', type: 'trans' }],
   },
   {
     id: 'C10',
@@ -605,7 +605,7 @@ export const QUESTIONS_C2: QuestionDef[] = [
     text: 'Is the business exposed to technology substitution risk arising from the low-carbon transition?',
     hint: 'e.g. ICE components facing EV displacement, fossil-fuel-dependent processes facing renewable substitution',
     placeholder: 'Notes…',
-    refLinks: [{ label: 'Transition guide', target: 'trans', type: 'trans' }],
+    refLinks: [{ label: 'Transition guide', target: 'C2.5', type: 'trans' }],
   },
 ];
 
@@ -749,27 +749,27 @@ export const TRANS_WHEN_YES = [
 ];
 
 export const TRANS_SECTOR_TABLE = [
-  { sector: 'Agriculture, agri-processing & food', level: 'Medium', cls: 'M', drivers: 'EUDR for in-scope commodities to the EU {R2}; buyer carbon-footprint requests; fertiliser and fuel costs; inputs from CCTS sectors {R4}. High if EUDR commodities go to the EU.', qs: 'C2.3, C2.4', t2: 'Agriculture tab: AGR-D1, D2, D3, D4, D7, D10' },
-  { sector: 'Textiles, apparel & home furnishings', level: 'Med–High', cls: 'MH', drivers: 'Brand decarbonisation and supplier-data requests; textiles now a CCTS sector {R4}; coal or petcoke boilers in wet processing.', qs: 'C2.2, C2.3, C2.4', t2: 'Textiles tab: TEX-D1, D2, D3, D4, D5, D10' },
-  { sector: 'Auto components, engineering & metals', level: 'High', cls: 'H', drivers: 'EV shift for ICE-specific parts (Low for powertrain-agnostic parts); CBAM on EU-bound steel and aluminium {R1}; CCTS aluminium, steel {R4}.', qs: 'C2.1, C2.3, C2.5', t2: 'Auto tab: AEM-D1, D2, D3, D4, D6, D7, D11' },
-  { sector: 'Renewables, EV, recycling & climate tech', level: 'Low', cls: 'L', drivers: 'Low transition risk — the business benefits. Watch policy and subsidy dependence and technology-cost deflation instead.', qs: 'C2.3, C2.5 (policy, cost)', t2: 'Climate-tech tab: CLT-D1, D2, D3, D6, D7, D9' },
-  { sector: 'Chemicals & specialty chemicals', level: 'Med–High', cls: 'MH', drivers: 'CCTS petrochemicals and chlor-alkali {R4}; CBAM fertiliser and hydrogen {R1}; fossil feedstock; F-gas phase-down {R9}.', qs: 'C2.1, C2.2, C2.3', t2: 'General tab: GEN-D1 to D5' },
-  { sector: 'Pharmaceuticals, API & medical devices', level: 'Low–Med', cls: 'LM', drivers: 'Energy and solvent costs; refrigerants {R9}; multinational customers’ supplier requirements.', qs: 'C2.2, C2.4', t2: 'General tab: GEN-D1, D4' },
-  { sector: 'Leather, footwear & accessories', level: 'Medium', cls: 'M', drivers: 'EUDR for cattle hide (leather may leave scope) {R2}; brand requirements; coal or waste-fuel boilers.', qs: 'C2.2, C2.3, C2.4', t2: 'Textiles tab (footwear) or General tab' },
-  { sector: 'Electronics, electricals & solar manufacturing', level: 'Low–Med', cls: 'LM', drivers: 'Substitution of inefficient products; SF6 {R9}; customer renewable-electricity requests.', qs: 'C2.4, C2.5', t2: 'Climate-tech tab: CLT-D2, D3, or General tab: GEN-D3' },
-  { sector: 'Logistics, cold chain & warehousing', level: 'Medium', cls: 'M', drivers: 'Fleet emission norms and age limits {R10}; fuel costs; refrigerant phase-out {R9}; customers’ Scope 3 targets.', qs: 'C2.2, C2.3, C2.5', t2: 'General tab: GEN-D3, D4' },
-  { sector: 'Financial intermediaries & NBFCs', level: 'Low–Med', cls: 'LM', drivers: 'Through the loan book: carbon-intensive borrowers, ICE asset finance; central-bank climate rules {R7} {R8}.', qs: 'C2.1, C2.3', t2: 'FI tab: FI-D1 to D6' },
-  { sector: 'Services, software & other', level: 'Low', cls: 'L', drivers: 'Mostly client requirements for supplier climate data.', qs: 'C2.4', t2: 'General tab: GEN-D1' },
+  { canonical: 'Agriculture, Agri-processing & Food', sector: 'Agriculture, agri-processing & food', level: 'Medium', cls: 'M', drivers: 'EUDR for in-scope commodities to the EU {R2}; buyer carbon-footprint requests; fertiliser and fuel costs; inputs from CCTS sectors {R4}. High if EUDR commodities go to the EU.', qs: 'C2.3, C2.4', t2: 'Agriculture tab: AGR-D1, D2, D3, D4, D7, D10' },
+  { canonical: 'Textiles, Apparel & Home Furnishings', sector: 'Textiles, apparel & home furnishings', level: 'Med–High', cls: 'MH', drivers: 'Brand decarbonisation and supplier-data requests; textiles now a CCTS sector {R4}; coal or petcoke boilers in wet processing.', qs: 'C2.2, C2.3, C2.4', t2: 'Textiles tab: TEX-D1, D2, D3, D4, D5, D10' },
+  { canonical: 'Auto Components, Engineering & Metals', sector: 'Auto components, engineering & metals', level: 'High', cls: 'H', drivers: 'EV shift for ICE-specific parts (Low for powertrain-agnostic parts); CBAM on EU-bound steel and aluminium {R1}; CCTS aluminium, steel {R4}.', qs: 'C2.1, C2.3, C2.5', t2: 'Auto tab: AEM-D1, D2, D3, D4, D6, D7, D11' },
+  { canonical: 'Renewables, EV, Recycling & Climate Tech', sector: 'Renewables, EV, recycling & climate tech', level: 'Low', cls: 'L', drivers: 'Low transition risk — the business benefits. Watch policy and subsidy dependence and technology-cost deflation instead.', qs: 'C2.3, C2.5 (policy, cost)', t2: 'Climate-tech tab: CLT-D1, D2, D3, D6, D7, D9' },
+  { canonical: 'Chemicals & Specialty Chemicals', sector: 'Chemicals & specialty chemicals', level: 'Med–High', cls: 'MH', drivers: 'CCTS petrochemicals and chlor-alkali {R4}; CBAM fertiliser and hydrogen {R1}; fossil feedstock; F-gas phase-down {R9}.', qs: 'C2.1, C2.2, C2.3', t2: 'General tab: GEN-D1 to D5' },
+  { canonical: 'Pharmaceuticals, API & Medical Devices', sector: 'Pharmaceuticals, API & medical devices', level: 'Low–Med', cls: 'LM', drivers: 'Energy and solvent costs; refrigerants {R9}; multinational customers’ supplier requirements.', qs: 'C2.2, C2.4', t2: 'General tab: GEN-D1, D4' },
+  { canonical: 'Leather, Footwear & Accessories', sector: 'Leather, footwear & accessories', level: 'Medium', cls: 'M', drivers: 'EUDR for cattle hide (leather may leave scope) {R2}; brand requirements; coal or waste-fuel boilers.', qs: 'C2.2, C2.3, C2.4', t2: 'Textiles tab (footwear) or General tab' },
+  { canonical: 'Electronics, Electricals & Solar Manufacturing', sector: 'Electronics, electricals & solar manufacturing', level: 'Low–Med', cls: 'LM', drivers: 'Substitution of inefficient products; SF6 {R9}; customer renewable-electricity requests.', qs: 'C2.4, C2.5', t2: 'Climate-tech tab: CLT-D2, D3, or General tab: GEN-D3' },
+  { canonical: 'Logistics, Cold Chain & Warehousing', sector: 'Logistics, cold chain & warehousing', level: 'Medium', cls: 'M', drivers: 'Fleet emission norms and age limits {R10}; fuel costs; refrigerant phase-out {R9}; customers’ Scope 3 targets.', qs: 'C2.2, C2.3, C2.5', t2: 'General tab: GEN-D3, D4' },
+  { canonical: 'Financial Intermediaries & NBFCs', sector: 'Financial intermediaries & NBFCs', level: 'Low–Med', cls: 'LM', drivers: 'Through the loan book: carbon-intensive borrowers, ICE asset finance; central-bank climate rules {R7} {R8}.', qs: 'C2.1, C2.3', t2: 'FI tab: FI-D1 to D6' },
+  { canonical: 'General / Other — no sector tab', sector: 'Services, software & other', level: 'Low', cls: 'L', drivers: 'Mostly client requirements for supplier climate data.', qs: 'C2.4', t2: 'General tab: GEN-D1' },
 ];
 
 export const TRANS_WORKED_EXAMPLES = [
-  { sit: 'Auto-parts maker: 60% of revenue from ICE-specific parts; main OEM customers moving to EV within the 5-year tenor', ans: 'Yes', m: true, qs: 'C2.1, C2.5' },
-  { sit: 'Auto-parts maker: 60% of revenue from powertrain-agnostic parts (brakes, chassis, seating)', ans: 'No', m: false, qs: 'C2.5 — not displaced by EVs' },
-  { sit: 'Textile mill: coal boiler is the only process-heat source; unit is in a CCTS-notified sector', ans: 'Yes', m: true, qs: 'C2.2, C2.3' },
-  { sit: 'Garment exporter: 45% of revenue from an EU brand with a science-based target that has asked for supplier Scope 1–2 data', ans: 'Yes', m: true, qs: 'C2.4' },
-  { sit: 'Garment maker: sells only to domestic retailers, grid-powered, no buyer requests', ans: 'No', m: false, qs: 'C2.2–C2.4' },
-  { sit: 'Steel fabricator: 25% of output exported to the EU under CBAM-scope product codes', ans: 'Yes', m: true, qs: 'C2.3 {R1}' },
-  { sit: 'Agri-processor: exports coffee to the EU (in EUDR scope)', ans: 'Yes', m: true, qs: 'C2.3 {R2} — until plot-level traceability is shown' },
-  { sit: 'Cashew exporter to the EU (not an EUDR commodity), grid-powered', ans: 'No', m: false, qs: 'C2.3' },
-  { sit: 'NBFC: 30% of the book is ICE two-wheeler loans', ans: 'Yes', m: true, qs: 'C2.1 (above the 25% FI-D4 threshold in Tool 2)' },
+  { sectors: ['Auto Components, Engineering & Metals'], sit: 'Auto-parts maker: 60% of revenue from ICE-specific parts; main OEM customers moving to EV within the 5-year tenor', ans: 'Yes', m: true, qs: 'C2.1, C2.5' },
+  { sectors: ['Auto Components, Engineering & Metals'], sit: 'Auto-parts maker: 60% of revenue from powertrain-agnostic parts (brakes, chassis, seating)', ans: 'No', m: false, qs: 'C2.5 — not displaced by EVs' },
+  { sectors: ['Textiles, Apparel & Home Furnishings'], sit: 'Textile mill: coal boiler is the only process-heat source; unit is in a CCTS-notified sector', ans: 'Yes', m: true, qs: 'C2.2, C2.3' },
+  { sectors: ['Textiles, Apparel & Home Furnishings'], sit: 'Garment exporter: 45% of revenue from an EU brand with a science-based target that has asked for supplier Scope 1–2 data', ans: 'Yes', m: true, qs: 'C2.4' },
+  { sectors: ['Textiles, Apparel & Home Furnishings'], sit: 'Garment maker: sells only to domestic retailers, grid-powered, no buyer requests', ans: 'No', m: false, qs: 'C2.2–C2.4' },
+  { sectors: ['Auto Components, Engineering & Metals'], sit: 'Steel fabricator: 25% of output exported to the EU under CBAM-scope product codes', ans: 'Yes', m: true, qs: 'C2.3 {R1}' },
+  { sectors: ['Agriculture, Agri-processing & Food'], sit: 'Agri-processor: exports coffee to the EU (in EUDR scope)', ans: 'Yes', m: true, qs: 'C2.3 {R2} — until plot-level traceability is shown' },
+  { sectors: ['Agriculture, Agri-processing & Food'], sit: 'Cashew exporter to the EU (not an EUDR commodity), grid-powered', ans: 'No', m: false, qs: 'C2.3' },
+  { sectors: ['Financial Intermediaries & NBFCs'], sit: 'NBFC: 30% of the book is ICE two-wheeler loans', ans: 'Yes', m: true, qs: 'C2.1 (above the 25% FI-D4 threshold in Tool 2)' },
 ];

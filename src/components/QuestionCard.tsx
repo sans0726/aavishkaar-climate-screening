@@ -1,7 +1,7 @@
 import React from 'react';
-import { HelpCircle, Check, X, BookOpen, MapPin, ShieldAlert } from 'lucide-react';
+import { HelpCircle, Check, X, BookOpen, ShieldAlert, Sparkles } from 'lucide-react';
 import { QuestionDef } from '../data/screeningData';
-import { AnswerVal, HazardsState } from '../utils/screeningLogic';
+import { AnswerVal, HazardKey, HazardsState } from '../utils/screeningLogic';
 import { RegText } from './RegText';
 
 interface QuestionCardProps {
@@ -14,6 +14,7 @@ interface QuestionCardProps {
   isProp?: boolean;
   hazards?: HazardsState;
   hazardVisible?: boolean;
+  locationLabel?: string;
   highlighted?: boolean;
   onAnswer: (qid: string, val: AnswerVal) => void;
   onNoteChange: (qid: string, val: string) => void;
@@ -21,6 +22,14 @@ interface QuestionCardProps {
   onOpenRef: (type: 'excl' | 'elig' | 'haz' | 'trans', target: string) => void;
   onHazardChange?: (patch: Partial<HazardsState>) => void;
 }
+
+const HAZARD_ITEMS: { key: HazardKey; label: string }[] = [
+  { key: 'hFlood', label: 'Flooding' },
+  { key: 'hDrought', label: 'Drought / water stress' },
+  { key: 'hHeat', label: 'Extreme heat' },
+  { key: 'hCyclone', label: 'Cyclone' },
+  { key: 'hSLR', label: 'Sea-level rise / salinity' },
+];
 
 export const QuestionCard: React.FC<QuestionCardProps> = ({
   question,
@@ -32,6 +41,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   isProp,
   hazards,
   hazardVisible,
+  locationLabel,
   highlighted,
   onAnswer,
   onNoteChange,
@@ -51,6 +61,15 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
       : answer === 'no'
       ? 'q-card--no'
       : '';
+
+  // Show Evidence / Notes only when Yes is selected for Gate 2 (B) and Gate 3 (C1 & C2).
+  // Hidden for No and unanswered; previously saved notes stay preserved in state.
+  const showEvidenceNotes =
+    question.section === 'B' || question.section === 'C1' || question.section === 'C2'
+      ? answer === 'yes'
+      : true;
+
+  const autoSet = new Set<HazardKey>(hazards?.autoSelectedHazards || []);
 
   return (
     <div
@@ -137,80 +156,65 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
         </div>
       </div>
 
-      {question.id === 'C1' && hazardVisible && hazards && onHazardChange && (
+      {question.id === 'C1' && answer === 'yes' && hazardVisible && hazards && onHazardChange && (
         <div className="hazard-panel">
-          <div className="hazard-panel-title">
-            <ShieldAlert size={14} />
-            <span>If Yes — specify hazard(s):</span>
+          <div className="hazard-panel-head">
+            <div className="hazard-panel-title">
+              <ShieldAlert size={13} />
+              <span>Select hazards (auto-suggested where data exists)</span>
+            </div>
+            {locationLabel && (
+              <span className="hazard-loc-pill">{locationLabel}</span>
+            )}
           </div>
           <div className="hazard-chips">
-            <label className={`hazard-chip ${hazards.hFlood ? 'checked' : ''}`}>
-              <input
-                type="checkbox"
-                checked={hazards.hFlood}
-                onChange={(e) => onHazardChange({ hFlood: e.target.checked })}
-              />
-              Flooding
-            </label>
-            <label className={`hazard-chip ${hazards.hDrought ? 'checked' : ''}`}>
-              <input
-                type="checkbox"
-                checked={hazards.hDrought}
-                onChange={(e) => onHazardChange({ hDrought: e.target.checked })}
-              />
-              Drought / water stress
-            </label>
-            <label className={`hazard-chip ${hazards.hHeat ? 'checked' : ''}`}>
-              <input
-                type="checkbox"
-                checked={hazards.hHeat}
-                onChange={(e) => onHazardChange({ hHeat: e.target.checked })}
-              />
-              Extreme heat
-            </label>
-            <label className={`hazard-chip ${hazards.hCyclone ? 'checked' : ''}`}>
-              <input
-                type="checkbox"
-                checked={hazards.hCyclone}
-                onChange={(e) => onHazardChange({ hCyclone: e.target.checked })}
-              />
-              Cyclone
-            </label>
-            <label className={`hazard-chip ${hazards.hSLR ? 'checked' : ''}`}>
-              <input
-                type="checkbox"
-                checked={hazards.hSLR}
-                onChange={(e) => onHazardChange({ hSLR: e.target.checked })}
-              />
-              Sea-level rise / salinity
-            </label>
-          </div>
-          <div className="hazard-loc-wrap">
-            <MapPin size={14} />
-            <span>Location(s):</span>
-            <input
-              type="text"
-              className="hazard-loc-input"
-              value={hazards.hazardLoc}
-              placeholder="Specific district / city"
-              onChange={(e) => onHazardChange({ hazardLoc: e.target.value })}
-            />
+            {HAZARD_ITEMS.map(({ key, label }) => {
+              const checked = hazards[key];
+              const isAuto = autoSet.has(key);
+              return (
+                <label
+                  key={key}
+                  className={`hazard-chip ${checked ? 'checked' : ''} ${
+                    isAuto ? 'is-auto' : ''
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => onHazardChange({ [key]: e.target.checked })}
+                  />
+                  <span>{label}</span>
+                  {isAuto && checked && (
+                    <span className="hazard-source-tag" title="Preselected from ThinkHazard! lookup">
+                      <Sparkles size={10} /> Auto
+                    </span>
+                  )}
+                  {!isAuto && checked && (
+                    <span className="hazard-source-tag hazard-source-tag--user" title="Selected / confirmed by user">
+                      Confirmed
+                    </span>
+                  )}
+                </label>
+              );
+            })}
           </div>
         </div>
       )}
 
-      <div className="q-card-evidence">
-        <label htmlFor={`note-${question.id}`} className="evidence-label">
-          Evidence / notes
-        </label>
-        <textarea
-          id={`note-${question.id}`}
-          rows={2}
-          value={note}
-          placeholder={question.placeholder}
-          onChange={(e) => onNoteChange(question.id, e.target.value)}
-        />
-      </div>
+      {showEvidenceNotes && (
+        <div className="q-card-evidence">
+          <label htmlFor={`note-${question.id}`} className="evidence-label">
+            Evidence / notes
+          </label>
+          <textarea
+            id={`note-${question.id}`}
+            rows={2}
+            value={note}
+            placeholder={question.placeholder}
+            onChange={(e) => onNoteChange(question.id, e.target.value)}
+          />
+        </div>
+      )}
     </div>
   );
 };

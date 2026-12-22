@@ -355,7 +355,7 @@ textarea {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -2547,6 +2547,318 @@ textarea {
 }
 
 /* ── Responsive ─────────────────────────────────────────────────── */
+.phys-source-box--compact {
+  padding: 9px 11px;
+}
+
+.phys-source-box--compact .phys-source-top {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.phys-source-box--compact .phys-source-msg {
+  margin: 0;
+  font-size: 11.8px;
+  line-height: 1.38;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.phys-source-subline {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phys-compact-btn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+.phys-links-bar--nested {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  padding-top: 0;
+  padding-bottom: 10px;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.metrics-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 6px;
+}
+
+.metrics-subheading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blk);
+}
+
+/* =========================================================
+   COMPREHENSIVE DARK THEME CONTRAST FIXES
+   ========================================================= */
+:root[data-theme='dark'] .hazard-panel {
+  background: #2b241c;
+  border-color: #6b4e2f;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .hazard-panel-title {
+  color: #fdba74;
+}
+
+:root[data-theme='dark'] .hazard-loc-pill {
+  background: #1f2529;
+  border-color: #465563;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .hazard-chip {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .hazard-chip:hover {
+  border-color: #9b7042;
+  background: #272d31;
+}
+
+:root[data-theme='dark'] .hazard-chip.checked {
+  background: #3a2819;
+  border-color: #b47c3e;
+  color: #ffedd5;
+}
+
+:root[data-theme='dark'] .hazard-loc-input {
+  background: #1c2226;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+/* D.1 Classification Hierarchy Table — dark surfaces & readable text */
+:root[data-theme='dark'] .class-matrix {
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .class-matrix th {
+  background: #182328;
+  color: #f3f5f6;
+  border: 1px solid #3c4850;
+}
+
+:root[data-theme='dark'] .class-matrix td {
+  border-color: #3c4850;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-matrix td small {
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .matrix-ce td {
+  background: #341d21;
+}
+
+:root[data-theme='dark'] .matrix-cp td {
+  background: #163022;
+}
+
+:root[data-theme='dark'] .matrix-cs td {
+  background: #332518;
+}
+
+:root[data-theme='dark'] .matrix-cn td {
+  background: #222a30;
+}
+
+:root[data-theme='dark'] .class-matrix tr.is-active td {
+  outline: 2px solid #94a3b8;
+  outline-offset: -2px;
+}
+
+:root[data-theme='dark'] .m-gate {
+  color: #cbd5e1;
+}
+
+/* D.2 Classification Tiles, Callouts, Question Cards & Evidence */
+:root[data-theme='dark'] .class-tile {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-tile--ce.checked {
+  background: #3b2023;
+  border-color: #9e454d;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .class-tile--cp.checked {
+  background: #153522;
+  border-color: #327a4d;
+  color: #bbf7d0;
+}
+
+:root[data-theme='dark'] .class-tile--cs.checked {
+  background: #3a2819;
+  border-color: #9a6534;
+  color: #fed7aa;
+}
+
+:root[data-theme='dark'] .class-tile--cn.checked {
+  background: #27313a;
+  border-color: #5a6c7d;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .q-card {
+  background: var(--white);
+  border-color: var(--border);
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .q-card--yes {
+  background: #172820;
+  border-color: #2f6346;
+}
+
+:root[data-theme='dark'] .q-card--no {
+  background: #1e2428;
+  border-color: #3d474e;
+}
+
+:root[data-theme='dark'] .q-card--unk {
+  background: #2e2519;
+  border-color: #70512e;
+}
+
+:root[data-theme='dark'] .q-card--danger {
+  background: #331c20;
+  border-color: #823941;
+}
+
+:root[data-theme='dark'] .q-card--warn {
+  background: #332518;
+  border-color: #855a30;
+}
+
+:root[data-theme='dark'] .q-card-evidence textarea,
+:root[data-theme='dark'] .metric-entry-card input,
+:root[data-theme='dark'] .field-group input,
+:root[data-theme='dark'] .field-group select,
+:root[data-theme='dark'] .field-group textarea {
+  background: #1a2024;
+  border-color: #414b52;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .metric-entry-card,
+:root[data-theme='dark'] .metrics-empty {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-location-banner,
+:root[data-theme='dark'] .phys-source-box,
+:root[data-theme='dark'] .phys-ind-item,
+:root[data-theme='dark'] .phys-cckp-box {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-ind-item span {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .phys-source-msg,
+:root[data-theme='dark'] .phys-source-subline,
+:root[data-theme='dark'] .phys-ind-meta,
+:root[data-theme='dark'] .phys-cckp-note {
+  color: #c0c8ce;
+}
+
+:root[data-theme='dark'] .hz-nd {
+  background: #2b3339;
+  border-color: #4e5b65;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .btn-sm {
+  background: #252c31;
+  border-color: #46525a;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .btn-sm:disabled {
+  opacity: 0.45;
+  color: #9aa6af;
+}
+
+:root[data-theme='dark'] .btn-sm--danger {
+  background: #3b2023;
+  border-color: #78343b;
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .info-callout {
+  background: #1e2529;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .info-callout--teal {
+  background: #152b27;
+  border-color: #2c6258;
+  color: #d1fae5;
+}
+
+:root[data-theme='dark'] .info-callout--amber {
+  background: #2e2418;
+  border-color: #6e502d;
+  color: #fde68a;
+}
+
+:root[data-theme='dark'] .info-callout--red,
+:root[data-theme='dark'] .info-callout--red-outline {
+  background: #341d21;
+  border-color: #78343b;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .info-callout p,
+:root[data-theme='dark'] .info-callout li {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .data-table th {
+  background: #1a2126;
+  color: #cbd5e1;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table td {
+  background: #22292e;
+  color: #e5eaee;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table tr:hover td {
+  background: #2a3339;
+}
+
+:root[data-theme='dark'] .metrics-subheading {
+  color: #f3f5f6;
+}
+
 @media (max-width: 980px) {
   .kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -3165,6 +3477,318 @@ textarea {
    RESPONSIVE REFERENCE LIBRARY
    ========================================================= */
 
+.phys-source-box--compact {
+  padding: 9px 11px;
+}
+
+.phys-source-box--compact .phys-source-top {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.phys-source-box--compact .phys-source-msg {
+  margin: 0;
+  font-size: 11.8px;
+  line-height: 1.38;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.phys-source-subline {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phys-compact-btn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+.phys-links-bar--nested {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  padding-top: 0;
+  padding-bottom: 10px;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.metrics-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 6px;
+}
+
+.metrics-subheading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blk);
+}
+
+/* =========================================================
+   COMPREHENSIVE DARK THEME CONTRAST FIXES
+   ========================================================= */
+:root[data-theme='dark'] .hazard-panel {
+  background: #2b241c;
+  border-color: #6b4e2f;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .hazard-panel-title {
+  color: #fdba74;
+}
+
+:root[data-theme='dark'] .hazard-loc-pill {
+  background: #1f2529;
+  border-color: #465563;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .hazard-chip {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .hazard-chip:hover {
+  border-color: #9b7042;
+  background: #272d31;
+}
+
+:root[data-theme='dark'] .hazard-chip.checked {
+  background: #3a2819;
+  border-color: #b47c3e;
+  color: #ffedd5;
+}
+
+:root[data-theme='dark'] .hazard-loc-input {
+  background: #1c2226;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+/* D.1 Classification Hierarchy Table — dark surfaces & readable text */
+:root[data-theme='dark'] .class-matrix {
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .class-matrix th {
+  background: #182328;
+  color: #f3f5f6;
+  border: 1px solid #3c4850;
+}
+
+:root[data-theme='dark'] .class-matrix td {
+  border-color: #3c4850;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-matrix td small {
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .matrix-ce td {
+  background: #341d21;
+}
+
+:root[data-theme='dark'] .matrix-cp td {
+  background: #163022;
+}
+
+:root[data-theme='dark'] .matrix-cs td {
+  background: #332518;
+}
+
+:root[data-theme='dark'] .matrix-cn td {
+  background: #222a30;
+}
+
+:root[data-theme='dark'] .class-matrix tr.is-active td {
+  outline: 2px solid #94a3b8;
+  outline-offset: -2px;
+}
+
+:root[data-theme='dark'] .m-gate {
+  color: #cbd5e1;
+}
+
+/* D.2 Classification Tiles, Callouts, Question Cards & Evidence */
+:root[data-theme='dark'] .class-tile {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-tile--ce.checked {
+  background: #3b2023;
+  border-color: #9e454d;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .class-tile--cp.checked {
+  background: #153522;
+  border-color: #327a4d;
+  color: #bbf7d0;
+}
+
+:root[data-theme='dark'] .class-tile--cs.checked {
+  background: #3a2819;
+  border-color: #9a6534;
+  color: #fed7aa;
+}
+
+:root[data-theme='dark'] .class-tile--cn.checked {
+  background: #27313a;
+  border-color: #5a6c7d;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .q-card {
+  background: var(--white);
+  border-color: var(--border);
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .q-card--yes {
+  background: #172820;
+  border-color: #2f6346;
+}
+
+:root[data-theme='dark'] .q-card--no {
+  background: #1e2428;
+  border-color: #3d474e;
+}
+
+:root[data-theme='dark'] .q-card--unk {
+  background: #2e2519;
+  border-color: #70512e;
+}
+
+:root[data-theme='dark'] .q-card--danger {
+  background: #331c20;
+  border-color: #823941;
+}
+
+:root[data-theme='dark'] .q-card--warn {
+  background: #332518;
+  border-color: #855a30;
+}
+
+:root[data-theme='dark'] .q-card-evidence textarea,
+:root[data-theme='dark'] .metric-entry-card input,
+:root[data-theme='dark'] .field-group input,
+:root[data-theme='dark'] .field-group select,
+:root[data-theme='dark'] .field-group textarea {
+  background: #1a2024;
+  border-color: #414b52;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .metric-entry-card,
+:root[data-theme='dark'] .metrics-empty {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-location-banner,
+:root[data-theme='dark'] .phys-source-box,
+:root[data-theme='dark'] .phys-ind-item,
+:root[data-theme='dark'] .phys-cckp-box {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-ind-item span {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .phys-source-msg,
+:root[data-theme='dark'] .phys-source-subline,
+:root[data-theme='dark'] .phys-ind-meta,
+:root[data-theme='dark'] .phys-cckp-note {
+  color: #c0c8ce;
+}
+
+:root[data-theme='dark'] .hz-nd {
+  background: #2b3339;
+  border-color: #4e5b65;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .btn-sm {
+  background: #252c31;
+  border-color: #46525a;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .btn-sm:disabled {
+  opacity: 0.45;
+  color: #9aa6af;
+}
+
+:root[data-theme='dark'] .btn-sm--danger {
+  background: #3b2023;
+  border-color: #78343b;
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .info-callout {
+  background: #1e2529;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .info-callout--teal {
+  background: #152b27;
+  border-color: #2c6258;
+  color: #d1fae5;
+}
+
+:root[data-theme='dark'] .info-callout--amber {
+  background: #2e2418;
+  border-color: #6e502d;
+  color: #fde68a;
+}
+
+:root[data-theme='dark'] .info-callout--red,
+:root[data-theme='dark'] .info-callout--red-outline {
+  background: #341d21;
+  border-color: #78343b;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .info-callout p,
+:root[data-theme='dark'] .info-callout li {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .data-table th {
+  background: #1a2126;
+  color: #cbd5e1;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table td {
+  background: #22292e;
+  color: #e5eaee;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table tr:hover td {
+  background: #2a3339;
+}
+
+:root[data-theme='dark'] .metrics-subheading {
+  color: #f3f5f6;
+}
+
 @media (max-width: 980px) {
   .ex-cols,
   .el-tests {
@@ -3245,4 +3869,1431 @@ textarea {
 /* Table links */
 :root[data-theme='dark'] .ref-section-block .ref-table a {
   color: #93c5fd;
+}
+
+/* =========================================================
+   ENHANCEMENT STYLES — COMBOBOX, GATE 2, PHYSICAL, RATIONALE, METRICS
+   ========================================================= */
+
+/* Sector Combobox */
+.sector-combobox {
+  position: relative;
+}
+
+.sector-combobox-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sector-combobox-control:focus-within,
+.sector-combobox-control.is-open {
+  border-color: #0d7a6f;
+  box-shadow: 0 0 0 3px rgba(13, 122, 111, 0.14);
+}
+
+.sector-combobox-control input {
+  flex: 1;
+  min-width: 0;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: var(--blk);
+}
+
+.sector-combobox-clear,
+.sector-combobox-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 8px 10px;
+}
+
+.sector-combobox-clear:hover,
+.sector-combobox-toggle:hover {
+  color: var(--blk);
+}
+
+.sector-combobox-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 270px;
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+}
+
+.sector-combobox-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--blk);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sector-combobox-option:hover,
+.sector-combobox-option.is-active {
+  background: var(--surface);
+}
+
+.sector-combobox-option.is-selected {
+  background: var(--cp-bg);
+  color: var(--cp-c);
+  font-weight: 600;
+}
+
+.sector-combobox-option--custom .sector-option-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #0d7a6f;
+}
+
+.geo-option-main {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.geo-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.geo-option-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.geo-kind-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.geo-kind-badge--state,
+.geo-kind-badge--ut {
+  background: rgba(13, 122, 111, 0.12);
+  border-color: rgba(13, 122, 111, 0.35);
+  color: #0d7a6f;
+}
+
+.geo-kind-badge--dist {
+  background: rgba(180, 83, 9, 0.1);
+  border-color: rgba(180, 83, 9, 0.3);
+  color: #b45309;
+}
+
+.geo-combobox-menu {
+  padding: 0;
+  overflow: hidden;
+  max-height: none;
+}
+
+.geo-combobox-header {
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.geo-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.geo-filter-tab {
+  border: 1px solid var(--border);
+  background: var(--white);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.geo-filter-tab:hover {
+  color: var(--blk);
+}
+
+.geo-filter-tab.active {
+  background: #0d7a6f;
+  border-color: #0d7a6f;
+  color: #ffffff;
+}
+
+.geo-combobox-count {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 2px;
+}
+
+.geo-combobox-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+}
+
+.geo-selected-meta {
+  margin-top: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.geo-coords-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.geo-coord-warn {
+  margin-top: 3px;
+  color: #b45309;
+  font-size: 11px;
+}
+
+.site-geo-spinner {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  color: var(--muted);
+}
+
+.phys-loc-coords {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.phys-mode-badge {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--cp-bg);
+  color: var(--cp-c);
+  border: 1px solid var(--cp-bdr);
+  vertical-align: middle;
+}
+
+.phys-broader-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: var(--cs-bg);
+  border: 1px solid var(--cs-bdr);
+  color: var(--cs-c);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.phys-ind-item.is-missing {
+  opacity: 0.85;
+  border-style: dashed;
+}
+
+.phys-ind-meta {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.phys-cckp-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.phys-cckp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--blk);
+}
+
+.phys-cckp-head span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phys-cckp-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--blk);
+}
+
+.phys-cckp-note {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phys-sources-audit {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.phys-sources-audit-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.phys-sources-audit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phys-audit-chip {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.phys-audit-chip.is-available {
+  border-color: var(--cp-bdr);
+  color: var(--cp-c);
+  background: var(--cp-bg);
+}
+
+.phys-audit-chip.is-unavailable {
+  border-color: var(--cs-bdr);
+  color: var(--cs-c);
+  background: var(--cs-bg);
+}
+
+.geo-option-pin {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.geo-option-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sector-combobox-empty {
+  padding: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.t2-banner-sub {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.t2-banner--custom {
+  border-left-color: #d97706;
+}
+
+/* Gate 2 Cleaner Guidance Cards */
+.info-callout--compact {
+  padding: 10px 14px;
+}
+
+.info-callout--compact p {
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.el-tests--compact .el-test-card {
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.ref-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.el-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.el-guide-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.el-guide-card.is-focused {
+  border-color: var(--cp-bdr);
+  box-shadow: 0 0 0 2px rgba(22, 101, 52, 0.1);
+}
+
+.el-guide-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.el-guide-head h5 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--blk);
+}
+
+.el-ref-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 26px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 12px;
+  background: var(--cp-bg);
+  color: var(--cp-c);
+  border: 1px solid var(--cp-bdr);
+}
+
+.el-guide-cols {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  padding: 14px 16px;
+}
+
+.el-col-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+}
+
+.el-guide-col--yes .el-col-label {
+  color: var(--cp-c);
+}
+
+.el-guide-col--no .el-col-label {
+  color: var(--ce-c);
+}
+
+.el-guide-cols ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.8px;
+  line-height: 1.5;
+}
+
+.el-guide-cols li + li {
+  margin-top: 5px;
+}
+
+/* Physical Risk Location & Retrieval Panel */
+.phys-location-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid #d97706;
+  border-radius: 8px;
+  background: var(--surface);
+  margin-bottom: 14px;
+}
+
+.phys-location-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.phys-loc-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--blk);
+}
+
+.phys-loc-item em {
+  color: var(--muted);
+}
+
+.phys-retrieval-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.phys-retrieval-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.phys-retrieval-head h5 {
+  margin: 0 0 3px 0;
+  font-size: 13.5px;
+  color: var(--blk);
+}
+
+.phys-retrieval-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.phys-retrieval-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.phys-source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.phys-source-box {
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.phys-source-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+}
+
+.phys-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.phys-status-pill.is-live,
+.phys-status-pill.is-ref {
+  background: var(--cp-bg);
+  color: var(--cp-c);
+  border: 1px solid var(--cp-bdr);
+}
+
+.phys-status-pill.is-warn {
+  background: var(--cs-bg);
+  color: var(--cs-c);
+  border: 1px solid var(--cs-bdr);
+}
+
+.phys-status-pill.is-error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.phys-status-pill.is-loading {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.phys-suggest-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  background: var(--cs-bg);
+  color: var(--cs-c);
+  border: 1px solid var(--cs-bdr);
+}
+
+:root[data-theme='dark'] .phys-status-pill.is-error {
+  background: rgba(185, 28, 28, 0.18);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+.phys-source-msg {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.phys-indicators-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.phys-indicators-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blk);
+  margin-bottom: 8px;
+}
+
+.phys-retrieval-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.phys-retrieval-title-row h5 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--blk);
+}
+
+.phys-res-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.phys-links-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.phys-links-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.phys-guide-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.phys-accordion {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.phys-accordion-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  background: transparent;
+  color: var(--blk);
+  font-size: 12.5px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.phys-accordion-trigger:hover {
+  background: rgba(13, 122, 111, 0.05);
+}
+
+.phys-accordion-title {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phys-accordion-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.phys-accordion-action {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0d7a6f;
+  flex-shrink: 0;
+}
+
+.phys-accordion-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--white);
+}
+
+.phys-indicators-wrap--nested {
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: none;
+}
+
+:root[data-theme='dark'] .phys-accordion {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .phys-accordion-body {
+  background: var(--white);
+}
+
+:root[data-theme='dark'] .phys-accordion-action {
+  color: #5eead4;
+}
+
+.phys-indicators-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.phys-indicators-grid--11 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.phys-aqueduct-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.phys-geophys-tag {
+  font-size: 10px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.phys-ind-item.is-geophysical {
+  opacity: 0.88;
+}
+
+.phys-ind-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.phys-unavailable-alert {
+  margin-top: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--cs-bg);
+  border: 1px solid var(--cs-bdr);
+  color: var(--cs-c);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.hazard-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.hazard-loc-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.hazard-source-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(13, 122, 111, 0.14);
+  color: #0d7a6f;
+  margin-left: 4px;
+}
+
+.hazard-source-tag--user {
+  background: rgba(100, 116, 139, 0.14);
+  color: var(--muted);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Transition Guide Filter Header */
+.tr-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.tr-section-head .tr-h5 {
+  margin: 0;
+}
+
+.tr-filter-pill {
+  display: inline-block;
+  margin-left: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  vertical-align: middle;
+}
+
+/* Compiled Evidence Notes in Classification Rationale */
+.compiled-evidence-box {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.compiled-evidence-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.compiled-evidence-head strong {
+  font-size: 13px;
+  color: var(--blk);
+}
+
+.compiled-evidence-head span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.compiled-evidence-empty {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.compiled-evidence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.compiled-evidence-item {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.compiled-evidence-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.compiled-qid {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--cn-bg);
+  color: var(--blk);
+  border: 1px solid var(--border);
+}
+
+.compiled-sec {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.compiled-evidence-q {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--blk);
+  margin-bottom: 4px;
+}
+
+.compiled-evidence-note {
+  font-size: 12.8px;
+  line-height: 1.45;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+
+/* Dynamic Proposed Metrics */
+.metric-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-add-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.metrics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.metrics-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.metric-entry-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface);
+}
+
+.metric-entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.metric-entry-num {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--blk);
+}
+
+.metric-entry-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+/* Dark theme adjustments for new elements */
+:root[data-theme='dark'] .sector-combobox-control,
+:root[data-theme='dark'] .sector-combobox-menu,
+:root[data-theme='dark'] .el-guide-card,
+:root[data-theme='dark'] .phys-retrieval-card,
+:root[data-theme='dark'] .compiled-evidence-item {
+  background: var(--white);
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .sector-combobox-control input {
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .geo-combobox-header {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .geo-filter-tab {
+  background: var(--white);
+  border-color: var(--border);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .geo-filter-tab.active {
+  background: #0d7a6f;
+  border-color: #0d7a6f;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .geo-kind-badge--state,
+:root[data-theme='dark'] .geo-kind-badge--ut {
+  background: rgba(94, 234, 212, 0.14);
+  border-color: rgba(94, 234, 212, 0.35);
+  color: #5eead4;
+}
+
+:root[data-theme='dark'] .geo-kind-badge--dist {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fcd34d;
+}
+
+:root[data-theme='dark'] .hazard-source-tag {
+  background: rgba(94, 234, 212, 0.16);
+  color: #5eead4;
+}
+
+:root[data-theme='dark'] .hazard-source-tag--user {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+/* Responsive adjustments for new elements */
+.phys-source-box--compact {
+  padding: 9px 11px;
+}
+
+.phys-source-box--compact .phys-source-top {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.phys-source-box--compact .phys-source-msg {
+  margin: 0;
+  font-size: 11.8px;
+  line-height: 1.38;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.phys-source-subline {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.phys-compact-btn {
+  padding: 4px 9px;
+  font-size: 11.5px;
+}
+
+.phys-links-bar--nested {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  padding-top: 0;
+  padding-bottom: 10px;
+  border-top: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.metrics-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  margin-bottom: 6px;
+}
+
+.metrics-subheading {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--blk);
+}
+
+/* =========================================================
+   COMPREHENSIVE DARK THEME CONTRAST FIXES
+   ========================================================= */
+:root[data-theme='dark'] .hazard-panel {
+  background: #2b241c;
+  border-color: #6b4e2f;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .hazard-panel-title {
+  color: #fdba74;
+}
+
+:root[data-theme='dark'] .hazard-loc-pill {
+  background: #1f2529;
+  border-color: #465563;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .hazard-chip {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .hazard-chip:hover {
+  border-color: #9b7042;
+  background: #272d31;
+}
+
+:root[data-theme='dark'] .hazard-chip.checked {
+  background: #3a2819;
+  border-color: #b47c3e;
+  color: #ffedd5;
+}
+
+:root[data-theme='dark'] .hazard-loc-input {
+  background: #1c2226;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+/* D.1 Classification Hierarchy Table — dark surfaces & readable text */
+:root[data-theme='dark'] .class-matrix {
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .class-matrix th {
+  background: #182328;
+  color: #f3f5f6;
+  border: 1px solid #3c4850;
+}
+
+:root[data-theme='dark'] .class-matrix td {
+  border-color: #3c4850;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-matrix td small {
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .matrix-ce td {
+  background: #341d21;
+}
+
+:root[data-theme='dark'] .matrix-cp td {
+  background: #163022;
+}
+
+:root[data-theme='dark'] .matrix-cs td {
+  background: #332518;
+}
+
+:root[data-theme='dark'] .matrix-cn td {
+  background: #222a30;
+}
+
+:root[data-theme='dark'] .class-matrix tr.is-active td {
+  outline: 2px solid #94a3b8;
+  outline-offset: -2px;
+}
+
+:root[data-theme='dark'] .m-gate {
+  color: #cbd5e1;
+}
+
+/* D.2 Classification Tiles, Callouts, Question Cards & Evidence */
+:root[data-theme='dark'] .class-tile {
+  background: #1e2428;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .class-tile--ce.checked {
+  background: #3b2023;
+  border-color: #9e454d;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .class-tile--cp.checked {
+  background: #153522;
+  border-color: #327a4d;
+  color: #bbf7d0;
+}
+
+:root[data-theme='dark'] .class-tile--cs.checked {
+  background: #3a2819;
+  border-color: #9a6534;
+  color: #fed7aa;
+}
+
+:root[data-theme='dark'] .class-tile--cn.checked {
+  background: #27313a;
+  border-color: #5a6c7d;
+  color: #e2e8f0;
+}
+
+:root[data-theme='dark'] .q-card {
+  background: var(--white);
+  border-color: var(--border);
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .q-card--yes {
+  background: #172820;
+  border-color: #2f6346;
+}
+
+:root[data-theme='dark'] .q-card--no {
+  background: #1e2428;
+  border-color: #3d474e;
+}
+
+:root[data-theme='dark'] .q-card--unk {
+  background: #2e2519;
+  border-color: #70512e;
+}
+
+:root[data-theme='dark'] .q-card--danger {
+  background: #331c20;
+  border-color: #823941;
+}
+
+:root[data-theme='dark'] .q-card--warn {
+  background: #332518;
+  border-color: #855a30;
+}
+
+:root[data-theme='dark'] .q-card-evidence textarea,
+:root[data-theme='dark'] .metric-entry-card input,
+:root[data-theme='dark'] .field-group input,
+:root[data-theme='dark'] .field-group select,
+:root[data-theme='dark'] .field-group textarea {
+  background: #1a2024;
+  border-color: #414b52;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .metric-entry-card,
+:root[data-theme='dark'] .metrics-empty {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-location-banner,
+:root[data-theme='dark'] .phys-source-box,
+:root[data-theme='dark'] .phys-ind-item,
+:root[data-theme='dark'] .phys-cckp-box {
+  background: #1e2428;
+  border-color: #414b52;
+  color: var(--blk);
+}
+
+:root[data-theme='dark'] .phys-ind-item span {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .phys-source-msg,
+:root[data-theme='dark'] .phys-source-subline,
+:root[data-theme='dark'] .phys-ind-meta,
+:root[data-theme='dark'] .phys-cckp-note {
+  color: #c0c8ce;
+}
+
+:root[data-theme='dark'] .hz-nd {
+  background: #2b3339;
+  border-color: #4e5b65;
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .btn-sm {
+  background: #252c31;
+  border-color: #46525a;
+  color: #f3f5f6;
+}
+
+:root[data-theme='dark'] .btn-sm:disabled {
+  opacity: 0.45;
+  color: #9aa6af;
+}
+
+:root[data-theme='dark'] .btn-sm--danger {
+  background: #3b2023;
+  border-color: #78343b;
+  color: #fca5a5;
+}
+
+:root[data-theme='dark'] .info-callout {
+  background: #1e2529;
+  border-color: #414b52;
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .info-callout--teal {
+  background: #152b27;
+  border-color: #2c6258;
+  color: #d1fae5;
+}
+
+:root[data-theme='dark'] .info-callout--amber {
+  background: #2e2418;
+  border-color: #6e502d;
+  color: #fde68a;
+}
+
+:root[data-theme='dark'] .info-callout--red,
+:root[data-theme='dark'] .info-callout--red-outline {
+  background: #341d21;
+  border-color: #78343b;
+  color: #fecaca;
+}
+
+:root[data-theme='dark'] .info-callout p,
+:root[data-theme='dark'] .info-callout li {
+  color: #e5eaee;
+}
+
+:root[data-theme='dark'] .data-table th {
+  background: #1a2126;
+  color: #cbd5e1;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table td {
+  background: #22292e;
+  color: #e5eaee;
+  border-color: #3c4850;
+}
+
+:root[data-theme='dark'] .data-table tr:hover td {
+  background: #2a3339;
+}
+
+:root[data-theme='dark'] .metrics-subheading {
+  color: #f3f5f6;
+}
+
+@media (max-width: 980px) {
+  .phys-indicators-grid,
+  .phys-indicators-grid--11,
+  .phys-aqueduct-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .metric-entry-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .el-guide-cols,
+  .phys-source-grid {
+    grid-template-columns: 1fr;
+  }
+  .phys-indicators-grid,
+  .phys-indicators-grid--11,
+  .phys-aqueduct-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

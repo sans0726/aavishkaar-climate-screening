@@ -12,6 +12,7 @@ export type AnswerVal = 'yes' | 'no' | 'unk';
 export type MatVal = 'Y' | 'N' | 'U' | null;
 export type ClassCode = 'ce' | 'cp' | 'cs' | 'cpcs' | 'cn' | 'pending' | 'inprog' | 'none';
 export type FlagVal = 'green' | 'amber' | 'red' | null;
+export type HazardKey = 'hFlood' | 'hDrought' | 'hHeat' | 'hCyclone' | 'hSLR';
 
 export interface HazardsState {
   hFlood: boolean;
@@ -20,12 +21,48 @@ export interface HazardsState {
   hCyclone: boolean;
   hSLR: boolean;
   hazardLoc: string;
+  autoSelectedHazards?: HazardKey[];
+  retrievedSource?: string;
+}
+
+export interface ProposedMetricItem {
+  id: string;
+  name: string;
+  unit?: string;
+  target?: string;
+}
+
+export interface CollectedEvidenceNote {
+  qid: string;
+  label: string;
+  title: string;
+  section: string;
+  answer?: AnswerVal;
+  note: string;
+}
+
+export interface LocationGeoMeta {
+  displayName: string;
+  placeId: string;
+  lat: number | null;
+  lng: number | null;
+  city?: string;
+  district?: string;
+  state?: string;
+  country: string;
+  provider: 'lgd-local' | 'photon-osm' | 'custom-nominatim' | 'manual';
+  resolution: 'state' | 'district' | 'city' | 'site' | 'unknown';
+  attribution: string;
+  retrievedAt?: string;
 }
 
 export interface ScreeningState {
   company: string;
   sector: string;
   geography: string;
+  siteLocation?: string;
+  primaryGeoMeta?: LocationGeoMeta | null;
+  siteGeoMeta?: LocationGeoMeta | null;
   sectorRef: string;
   bizmodel: string;
   eu: string;
@@ -41,6 +78,7 @@ export interface ScreeningState {
   rationaleEdited: boolean;
   metric: string;
   metricbasis: string;
+  metrics?: ProposedMetricItem[];
   currentFlag: FlagVal;
   manualFlag: boolean;
   prepName: string;
@@ -164,18 +202,77 @@ export function getHazardLabels(hazards: HazardsState): string[] {
   return list;
 }
 
+export function getNormalizedMetrics(state: ScreeningState): ProposedMetricItem[] {
+  if (Array.isArray(state.metrics) && state.metrics.length > 0) {
+    return state.metrics;
+  }
+  const legacyMetric = (state.metric || '').trim();
+  if (legacyMetric) {
+    return [{ id: 'metric-1', name: legacyMetric, unit: '', target: '' }];
+  }
+  return [];
+}
+
+export function formatMetricLine(m: ProposedMetricItem): string {
+  return (m.name || '').trim();
+}
+
+export function getQuestionSectionName(qid: string): string {
+  if (QA.includes(qid)) return 'Gate 1 · Exclusion Check';
+  if (QB.includes(qid)) return 'Gate 2 · Climate-Positive Screen';
+  if (['C1', 'C2', 'C3', 'C4', 'C5'].includes(qid)) return 'Gate 3 · Physical Climate Risk';
+  return 'Gate 3 · Transition Risk';
+}
+
+export function collectEvidenceNotes(state: ScreeningState): CollectedEvidenceNote[] {
+  const collected: CollectedEvidenceNote[] = [];
+  const seenQids = new Set<string>();
+  const seenNoteText = new Set<string>();
+
+  for (const qid of ALL_Q) {
+    if (seenQids.has(qid)) continue;
+    // Gate 2 (B1-B6) and Gate 3 (C1-C10) notes are active only when Yes is selected.
+    if ((QB.includes(qid) || QC.includes(qid)) && state.answers[qid] !== 'yes') continue;
+
+    const rawNote = (state.notes[qid] || '').trim();
+    if (!rawNote) continue;
+
+    const normalizedText = rawNote.replace(/\s+/g, ' ').toLowerCase();
+    if (seenNoteText.has(normalizedText)) continue;
+
+    seenQids.add(qid);
+    seenNoteText.add(normalizedText);
+    collected.push({
+      qid,
+      label: qLabel(qid),
+      title: qTextOf(qid),
+      section: getQuestionSectionName(qid),
+      answer: state.answers[qid],
+      note: rawNote,
+    });
+  }
+
+  return collected;
+}
+
 export function draftRationale(state: ScreeningState, cls: ClassCode): string {
-  const { answers, notes, matB, matC, hazards, metric, metricbasis } = state;
+  const { answers, notes, matB, matC, hazards } = state;
   const out: string[] = [];
   const yesOf = (qs: string[]) => qs.filter((q) => answers[q] === 'yes');
   const noteOf = (q: string) => (notes[q] || '').trim();
 
+  const metricsList = getNormalizedMetrics(state)
+    .map((m) => formatMetricLine(m))
+    .filter(Boolean);
+  const metricText = metricsList.join('; ');
+
+  const locLabel = [state.geography, state.siteLocation].filter((v) => v && v.trim()).join(' — ') || hazards.hazardLoc;
   const hz = getHazardLabels(hazards).map((s) => s.toLowerCase());
   const phys = yesOf(['C1', 'C2', 'C3', 'C4', 'C5']).map(
     (q) =>
       QSHORT[q] +
       (q === 'C1' && hz.length
-        ? ` (${hz.join(', ')}${hazards.hazardLoc ? ' — ' + hazards.hazardLoc : ''})`
+        ? ` (${hz.join(', ')}${locLabel ? ' — ' + locLabel : ''})`
         : '') +
       ` [${qLabel(q)}]`
   );
@@ -192,14 +289,22 @@ export function draftRationale(state: ScreeningState, cls: ClassCode): string {
     out.push(
       `Climate-Excluded: exclusion trigger identified — ${listJoin(trig)}. Screening stopped and escalated to Head – Impact & ESG.`
     );
-    return out.join(' ');
+    const ceEvidence = collectEvidenceNotes(state).filter(
+      (item) => !(item.qid === 'A1' && answers.A1 === 'yes') && !(item.qid === 'A2' && answers.A2 === 'yes')
+    );
+    if (ceEvidence.length > 0) {
+      out.push(
+        `\n\nEvidence noted: ${ceEvidence.map((item) => `[${item.label}] ${item.note}`).join('; ')}.`
+      );
+    }
+    return out.join('');
   }
 
   if (effCP) {
     out.push(
       `Climate-Positive: the business makes a material climate contribution through ${listJoin(pos)}.${
-        metric
-          ? ` Proposed climate-impact metric: ${metric}${metricbasis ? ' (' + metricbasis + ')' : ''}, to be validated at ESDD.`
+        metricText
+          ? ` Proposed climate-impact metric(s): ${metricText}, to be validated at ESDD.`
           : ' The carbon-avoided / climate-impact metric is to be identified and validated at ESDD.'
       }`
     );
@@ -234,7 +339,21 @@ export function draftRationale(state: ScreeningState, cls: ClassCode): string {
   if (g.length) {
     out.push(`Provisional: ${g.length} information gap(s) to resolve before or at IRC (${g.map((x) => x.ref).join(', ')}).`);
   }
-  return out.join(' ');
+
+  const baseRationale = out.join(' ');
+  const baseNormalized = baseRationale.toLowerCase();
+  const evidenceNotes = collectEvidenceNotes(state).filter(
+    (item) => !baseNormalized.includes(item.note.replace(/\s+/g, ' ').trim().toLowerCase())
+  );
+
+  if (evidenceNotes.length > 0) {
+    const evidenceLines = evidenceNotes
+      .map((item) => `[${item.label} · ${item.section}] ${item.note}`)
+      .join('; ');
+    return `${baseRationale}\n\nEvidence noted: ${evidenceLines}.`;
+  }
+
+  return baseRationale;
 }
 
 export function getAutoFlag(cls: ClassCode): FlagVal {
@@ -273,9 +392,13 @@ export function buildClipboardSummary(state: ScreeningState): string {
   const flag = effectiveFlag ? FLAG_TEXT[effectiveFlag] : '—';
   const hz = getHazardLabels(state.hazards);
   const gaps = getUnknownList(state);
+  const metricsList = getNormalizedMetrics(state)
+    .map((m) => formatMetricLine(m))
+    .filter(Boolean);
+  const locText = [state.geography, state.siteLocation].filter((v) => v && v.trim()).join(' | ');
   const lines = [
     'TOOL 1 — CLIMATE SCREENING SUMMARY (for Screening Memo)',
-    `Company: ${state.company || '—'} | Sector: ${state.sector || '—'} | Geography: ${state.geography || '—'}`,
+    `Company: ${state.company || '—'} | Sector: ${state.sector || '—'} | Primary Geography: ${state.geography || '—'}${state.siteLocation ? ` | Plant / Site: ${state.siteLocation}` : ''}`,
     `Classification: ${names[cls] || '—'}${gaps.length ? ' (provisional)' : ''}`,
     `Flag: ${flag}`,
     state.answers.A3 === 'yes'
@@ -283,10 +406,10 @@ export function buildClipboardSummary(state: ScreeningState): string {
       : '',
     `Rationale: ${state.rationale || '—'}`,
     hz.length
-      ? `Physical hazards flagged: ${hz.join(', ')}${state.hazards.hazardLoc ? ' — ' + state.hazards.hazardLoc : ''}`
+      ? `Physical hazards flagged: ${hz.join(', ')}${locText ? ' — ' + locText : state.hazards.hazardLoc ? ' — ' + state.hazards.hazardLoc : ''}`
       : '',
     cls === 'cp' || cls === 'cpcs'
-      ? `Proposed climate-impact metric: ${state.metric || '—'} (basis: ${state.metricbasis || '—'})`
+      ? `Proposed climate-impact metric(s): ${metricsList.length ? metricsList.join('; ') : '—'}`
       : '',
     `Information gaps to carry into Tool 2 / IRC (${gaps.length}):` +
       (gaps.length ? '\n' + gaps.map((g, i) => `  ${i + 1}. ${g.ref} — ${g.text}`).join('\n') : ' none'),

@@ -13,9 +13,11 @@ import {
   FLAG_TEXT,
   QSHORT,
   ScreeningState,
+  formatMetricLine,
   getAutoFlag,
   getEffectiveClass,
   getHazardLabels,
+  getNormalizedMetrics,
   getSuggestedLabel,
   getUnknownList,
   propItemsText,
@@ -34,6 +36,12 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
   const flagLabel = effectiveFlag ? FLAG_TEXT[effectiveFlag] : '—';
   const hz = getHazardLabels(state.hazards);
   const propItems = propItemsText(state);
+  const metricsList = getNormalizedMetrics(state)
+    .map((m) => formatMetricLine(m))
+    .filter(Boolean);
+  const combinedLocation =
+    [state.geography, state.siteLocation].filter((v) => v && v.trim()).join(' · ') ||
+    state.hazards.hazardLoc;
 
   const summaryNames: Record<ClassCode, string> = {
     ce: '⛔ Climate-Excluded',
@@ -89,10 +97,14 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
               <td>{state.sector || '—'}</td>
             </tr>
             <tr>
-              <th>Geography</th>
+              <th>Primary Geography</th>
               <td>{state.geography || '—'}</td>
+              <th>Plant / Site Location</th>
+              <td>{state.siteLocation || '—'}</td>
+            </tr>
+            <tr>
               <th>EU supply-chain link</th>
-              <td>
+              <td colSpan={3}>
                 {({ Yes: 'Direct', Indirect: 'Indirect', No: 'None' } as Record<string, string>)[state.eu] || '—'}
               </td>
             </tr>
@@ -125,9 +137,16 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
 
         {(cls === 'cp' || cls === 'cpcs') && (
           <div className="ps-block">
-            <span className="ps-lbl">Proposed climate-impact metric</span>
-            {state.metric || '—'}
-            {state.metricbasis && <span className="ps-mut"> · Basis: {state.metricbasis}</span>}
+            <span className="ps-lbl">Proposed climate-impact metric(s)</span>
+            {metricsList.length > 0 ? (
+              <ul style={{ margin: '4px 0 0 16px' }}>
+                {metricsList.map((line, idx) => (
+                  <li key={idx}>{line}</li>
+                ))}
+              </ul>
+            ) : (
+              '—'
+            )}
           </div>
         )}
 
@@ -168,7 +187,7 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
                     {q === 'C1' && hz.length > 0 && (
                       <div className="ps-mut">
                         Hazards: {hz.join(', ')}
-                        {state.hazards.hazardLoc ? ' — ' + state.hazards.hazardLoc : ''}
+                        {combinedLocation ? ' — ' + combinedLocation : ''}
                       </div>
                     )}
                   </td>
@@ -261,7 +280,7 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
                 {q.id === 'C1' && hz.length > 0 && (
                   <div className="ps-mut">
                     Hazards: {hz.join(', ')}
-                    {state.hazards.hazardLoc ? ' — ' + state.hazards.hazardLoc : ''}
+                    {combinedLocation ? ' — ' + combinedLocation : ''}
                   </div>
                 )}
               </td>
@@ -291,10 +310,14 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
             <td>{state.sector || '—'}</td>
           </tr>
           <tr>
-            <th>Geography</th>
+            <th>Primary Geography</th>
             <td>{state.geography || '—'}</td>
+            <th>Plant / Site Location</th>
+            <td>{state.siteLocation || '—'}</td>
+          </tr>
+          <tr>
             <th>EU Supply Chain</th>
-            <td>{state.eu || '—'}</td>
+            <td colSpan={3}>{state.eu || '—'}</td>
           </tr>
           <tr>
             <th>Business Model</th>
@@ -319,7 +342,8 @@ export const PrintViews: React.FC<PrintViewsProps> = ({ state, printMode }) => {
         <div className="ps-block"><span className="ps-lbl">Rationale</span>{state.rationale || '—'}</div>
         {(cls === 'cp' || cls === 'cpcs') && (
           <div className="ps-block">
-            <span className="ps-lbl">Metric</span>{state.metric || '—'} ({state.metricbasis || '—'})
+            <span className="ps-lbl">Proposed Metric(s)</span>
+            {metricsList.length > 0 ? metricsList.join('; ') : '—'}
           </div>
         )}
         <table className="ps-kv">

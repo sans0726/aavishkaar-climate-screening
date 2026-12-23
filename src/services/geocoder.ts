@@ -1,6 +1,10 @@
+
 import { LocationGeoMeta } from '../utils/screeningLogic';
 
-export type GeocoderProviderId = 'photon' | 'custom-nominatim' | 'disabled';
+export type GeocoderProviderId =
+  | 'photon'
+  | 'custom-nominatim'
+  | 'disabled';
 
 export interface GeocodedPlaceSuggestion {
   id: string;
@@ -30,7 +34,10 @@ export interface GeocoderSearchResult {
 }
 
 const DEFAULT_PHOTON_URL = 'https://photon.komoot.io/api/';
-const INDIA_BBOX_PHOTON = '68.1,6.5,97.4,35.7'; // minLon,minLat,maxLon,maxLat
+const DEFAULT_NOMINATIM_URL =
+  'https://nominatim.openstreetmap.org';
+
+const INDIA_BBOX_PHOTON = '68.1,6.5,97.4,35.7';
 const MIN_REQUEST_INTERVAL_MS = 1100;
 const CACHE_STORAGE_KEY = 'aavishkaar_osm_geocoder_cache_v1';
 const MAX_CACHE_ENTRIES = 120;
@@ -38,11 +45,20 @@ const OSM_ATTRIBUTION = '© OpenStreetMap contributors (ODbL)';
 
 let lastNetworkRequestAt = 0;
 let runtimeProviderOverride: GeocoderProviderId | null = null;
-const memoryCache = new Map<string, GeocodedPlaceSuggestion[]>();
+
+const memoryCache = new Map<
+  string,
+  GeocodedPlaceSuggestion[]
+>();
 
 function getEnv(key: string): string {
   try {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const metaEnv = (
+      import.meta as unknown as {
+        env?: Record<string, string | undefined>;
+      }
+    ).env;
+
     return (metaEnv?.[key] || '').trim();
   } catch {
     return '';
@@ -51,13 +67,23 @@ function getEnv(key: string): string {
 
 export function getActiveGeocoderProvider(): GeocoderProviderId {
   if (runtimeProviderOverride) return runtimeProviderOverride;
+
   const configured = getEnv('VITE_GEOCODER_PROVIDER').toLowerCase();
-  if (configured === 'disabled' || configured === 'off') return 'disabled';
-  if (configured === 'custom-nominatim' && getCustomNominatimUrl()) return 'custom-nominatim';
-  return 'photon';
+
+  if (configured === 'disabled' || configured === 'off') {
+    return 'disabled';
+  }
+
+  if (configured === 'photon') {
+    return 'photon';
+  }
+
+  return 'custom-nominatim';
 }
 
-export function setRuntimeGeocoderProvider(provider: GeocoderProviderId | null): void {
+export function setRuntimeGeocoderProvider(
+  provider: GeocoderProviderId | null
+): void {
   runtimeProviderOverride = provider;
 }
 
@@ -66,39 +92,64 @@ export function getPhotonEndpoint(): string {
 }
 
 export function getCustomNominatimUrl(): string {
-  const url = getEnv('VITE_NOMINATIM_ENDPOINT');
-  // Never permit public nominatim.openstreetmap.org for autocomplete per OSMF Usage Policy.
-  if (!url || url.includes('nominatim.openstreetmap.org')) return '';
-  return url;
+  const configuredUrl = getEnv('VITE_NOMINATIM_ENDPOINT');
+
+  return (configuredUrl || DEFAULT_NOMINATIM_URL).replace(/\/+$/, '');
 }
 
 function loadSessionCache(): void {
-  if (memoryCache.size > 0 || typeof sessionStorage === 'undefined') return;
+  if (
+    memoryCache.size > 0 ||
+    typeof sessionStorage === 'undefined'
+  ) {
+    return;
+  }
+
   try {
     const raw = sessionStorage.getItem(CACHE_STORAGE_KEY);
     if (!raw) return;
-    const parsed = JSON.parse(raw) as Record<string, GeocodedPlaceSuggestion[]>;
-    for (const [k, v] of Object.entries(parsed)) {
-      if (Array.isArray(v)) memoryCache.set(k, v);
+
+    const parsed = JSON.parse(raw) as Record<
+      string,
+      GeocodedPlaceSuggestion[]
+    >;
+
+    for (const [key, value] of Object.entries(parsed)) {
+      if (Array.isArray(value)) {
+        memoryCache.set(key, value);
+      }
     }
   } catch {
-    // ignore cache parse errors
+    // Ignore cache errors.
   }
 }
 
-function saveToCache(key: string, items: GeocodedPlaceSuggestion[]): void {
+function saveToCache(
+  key: string,
+  items: GeocodedPlaceSuggestion[]
+): void {
   if (memoryCache.size >= MAX_CACHE_ENTRIES) {
     const oldestKey = memoryCache.keys().next().value;
     if (oldestKey) memoryCache.delete(oldestKey);
   }
+
   memoryCache.set(key, items);
+
   if (typeof sessionStorage === 'undefined') return;
+
   try {
-    const obj: Record<string, GeocodedPlaceSuggestion[]> = {};
-    for (const [k, v] of memoryCache.entries()) obj[k] = v;
-    sessionStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(obj));
+    const stored: Record<string, GeocodedPlaceSuggestion[]> = {};
+
+    for (const [cacheKey, value] of memoryCache.entries()) {
+      stored[cacheKey] = value;
+    }
+
+    sessionStorage.setItem(
+      CACHE_STORAGE_KEY,
+      JSON.stringify(stored)
+    );
   } catch {
-    // ignore storage quota errors
+    // Ignore storage quota errors.
   }
 }
 
@@ -125,7 +176,9 @@ interface PhotonFeature {
   };
 }
 
-function formatPhotonDisplayName(p: NonNullable<PhotonFeature['properties']>): string {
+function formatPhotonDisplayName(
+  p: NonNullable<PhotonFeature['properties']>
+): string {
   const parts = [
     p.name || [p.housenumber, p.street].filter(Boolean).join(' '),
     p.locality || p.district,
@@ -135,42 +188,67 @@ function formatPhotonDisplayName(p: NonNullable<PhotonFeature['properties']>): s
     p.postcode,
     p.country || 'India',
   ]
-    .map((x) => (x || '').trim())
+    .map((value) => (value || '').trim())
     .filter(Boolean);
+
   return Array.from(new Set(parts)).join(', ');
 }
 
-function parsePhotonFeatures(features: PhotonFeature[]): GeocodedPlaceSuggestion[] {
+function parsePhotonFeatures(
+  features: PhotonFeature[]
+): GeocodedPlaceSuggestion[] {
   const results: GeocodedPlaceSuggestion[] = [];
   const seen = new Set<string>();
 
-  for (const feat of features) {
-    const p = feat.properties;
-    const coords = feat.geometry?.coordinates;
+  for (const feature of features) {
+    const p = feature.properties;
+    const coords = feature.geometry?.coordinates;
+
     if (!p || !coords || coords.length < 2) continue;
 
-    // Restrict to India results
-    const cc = (p.countrycode || '').toUpperCase();
+    const countryCode = (p.countrycode || '').toUpperCase();
     const country = (p.country || '').trim();
-    if (cc && cc !== 'IN') continue;
-    if (!cc && country && country.toLowerCase() !== 'india') continue;
+
+    if (countryCode && countryCode !== 'IN') continue;
+
+    if (
+      !countryCode &&
+      country &&
+      country.toLowerCase() !== 'india'
+    ) {
+      continue;
+    }
 
     const lng = Number(coords[0]);
     const lat = Number(coords[1]);
+
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
 
-    const osmPrefix = p.osm_type ? `${p.osm_type.toUpperCase()}:` : 'OSM:';
-    const placeId = p.osm_id ? `${osmPrefix}${p.osm_id}` : `COORD:${lat.toFixed(5)},${lng.toFixed(5)}`;
+    const prefix = p.osm_type
+      ? `${p.osm_type.toUpperCase()}:`
+      : 'OSM:';
+
+    const placeId = p.osm_id
+      ? `${prefix}${p.osm_id}`
+      : `COORD:${lat.toFixed(5)},${lng.toFixed(5)}`;
+
     const displayName = formatPhotonDisplayName(p);
     if (!displayName) continue;
 
-    const dedupKey = `${placeId}::${displayName.toLowerCase()}`;
+    const dedupKey =
+      `${placeId}::${displayName.toLowerCase()}`;
+
     if (seen.has(dedupKey)) continue;
     seen.add(dedupKey);
 
     results.push({
       id: dedupKey,
-      name: (p.name || p.city || p.locality || displayName.split(',')[0]).trim(),
+      name: (
+        p.name ||
+        p.city ||
+        p.locality ||
+        displayName.split(',')[0]
+      ).trim(),
       displayName,
       placeId,
       lat,
@@ -211,143 +289,236 @@ interface NominatimItem {
   };
 }
 
-function parseNominatimItems(items: NominatimItem[]): GeocodedPlaceSuggestion[] {
+function parseNominatimItems(
+  items: NominatimItem[]
+): GeocodedPlaceSuggestion[] {
   const results: GeocodedPlaceSuggestion[] = [];
+
   for (const item of items) {
     const lat = Number(item.lat);
     const lng = Number(item.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || !item.display_name) continue;
+
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      !item.display_name
+    ) {
+      continue;
+    }
+
     const placeId = item.osm_id
       ? `${(item.osm_type || 'osm').charAt(0).toUpperCase()}:${item.osm_id}`
       : `NOM:${item.place_id || `${lat.toFixed(5)},${lng.toFixed(5)}`}`;
-    const addr = item.address || {};
+
+    const address = item.address || {};
+
     results.push({
       id: `${placeId}::${item.display_name}`,
-      name: item.name || item.display_name.split(',')[0].trim(),
+      name:
+        item.name ||
+        item.display_name.split(',')[0].trim(),
       displayName: item.display_name,
       placeId,
       lat,
       lng,
-      city: addr.city || addr.town || addr.village || undefined,
-      district: addr.state_district || addr.county || undefined,
-      state: addr.state || undefined,
-      country: addr.country || 'India',
-      postcode: addr.postcode || undefined,
+      city:
+        address.city ||
+        address.town ||
+        address.village ||
+        undefined,
+      district:
+        address.state_district ||
+        address.county ||
+        undefined,
+      state: address.state || undefined,
+      country: address.country || 'India',
+      postcode: address.postcode || undefined,
       osmType: item.osm_type,
       provider: 'custom-nominatim',
       attribution: OSM_ATTRIBUTION,
     });
   }
+
   return results;
 }
 
 export async function searchIndiaPlaces(
   rawQuery: string,
-  options?: { limit?: number; signal?: AbortSignal; biasQuery?: string }
+  options?: {
+    limit?: number;
+    signal?: AbortSignal;
+    biasQuery?: string;
+  }
 ): Promise<GeocoderSearchResult> {
   const query = rawQuery.trim();
   const provider = getActiveGeocoderProvider();
+
   if (provider === 'disabled') {
     return {
       suggestions: [],
       providerUsed: 'disabled',
       fromCache: false,
-      error: 'External OSM autocomplete is disabled. Manual location entry remains active.',
+      error: 'External geocoding is disabled. You can enter the location manually.',
     };
   }
 
   if (query.length < 3) {
-    return { suggestions: [], providerUsed: provider, fromCache: false };
+    return {
+      suggestions: [],
+      providerUsed: provider,
+      fromCache: false,
+    };
   }
 
-  const limit = options?.limit ?? 6;
+  const limit = Math.min(options?.limit ?? 1, 1);
+
   const fullQuery =
-    options?.biasQuery && !query.toLowerCase().includes(options.biasQuery.toLowerCase())
+    options?.biasQuery &&
+    !query.toLowerCase().includes(
+      options.biasQuery.toLowerCase()
+    )
       ? `${query}, ${options.biasQuery}`
       : query;
-  const cacheKey = `${provider}::${limit}::${fullQuery.toLowerCase()}`;
+
+  const cacheKey =
+    `${provider}::${limit}::${fullQuery.toLowerCase()}`;
 
   loadSessionCache();
+
   const cached = memoryCache.get(cacheKey);
+
   if (cached) {
-    return { suggestions: cached, providerUsed: provider, fromCache: true };
+    return {
+      suggestions: cached,
+      providerUsed: provider,
+      fromCache: true,
+    };
   }
 
   const now = Date.now();
   const elapsed = now - lastNetworkRequestAt;
+
   if (elapsed < MIN_REQUEST_INTERVAL_MS) {
     return {
       suggestions: [],
       providerUsed: provider,
       fromCache: false,
       rateLimited: true,
-      error: 'Rate-limit safeguard active — pause briefly before querying again.',
+      error: 'Please wait briefly before searching again.',
     };
   }
+
   lastNetworkRequestAt = now;
 
   try {
     if (provider === 'custom-nominatim') {
-      const base = getCustomNominatimUrl().replace(/\/$/, '');
-      const url = `${base}/search?q=${encodeURIComponent(fullQuery)}&format=jsonv2&addressdetails=1&countrycodes=in&limit=${limit}`;
-      const resp = await fetch(url, { signal: options?.signal });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const json = (await resp.json()) as NominatimItem[];
-      const parsed = parseNominatimItems(Array.isArray(json) ? json : []);
+      const base = getCustomNominatimUrl();
+      const url = new URL(`${base}/search`);
+
+      url.searchParams.set('q', fullQuery);
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('addressdetails', '1');
+      url.searchParams.set('countrycodes', 'in');
+      url.searchParams.set('limit', String(limit));
+      url.searchParams.set('accept-language', 'en');
+
+      const response = await fetch(url.toString(), {
+        signal: options?.signal,
+        referrerPolicy: 'origin',
+      });
+
+      if (!response.ok) {
+        throw new Error(`Nominatim HTTP ${response.status}`);
+      }
+
+      const json = (await response.json()) as NominatimItem[];
+
+      const parsed = parseNominatimItems(
+        Array.isArray(json) ? json : []
+      );
+
       saveToCache(cacheKey, parsed);
-      return { suggestions: parsed, providerUsed: provider, fromCache: false };
+
+      return {
+        suggestions: parsed,
+        providerUsed: provider,
+        fromCache: false,
+      };
     }
 
-    // Photon (default): search-as-you-type OpenStreetMap geocoder biased to India
-    const base = getPhotonEndpoint();
-    const url = new URL(base);
+    // Photon is available only when explicitly configured.
+    const url = new URL(getPhotonEndpoint());
+
     url.searchParams.set('q', fullQuery);
-    url.searchParams.set('limit', String(Math.min(limit * 2, 15)));
+    url.searchParams.set('limit', String(limit));
     url.searchParams.set('lang', 'en');
     url.searchParams.set('bbox', INDIA_BBOX_PHOTON);
-    // Center bias towards central India
     url.searchParams.set('lat', '20.5937');
     url.searchParams.set('lon', '78.9629');
 
-    const resp = await fetch(url.toString(), { signal: options?.signal });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const json = (await resp.json()) as { features?: PhotonFeature[] };
-    const parsed = parsePhotonFeatures(Array.isArray(json?.features) ? json.features : []).slice(
-      0,
-      limit
-    );
-    saveToCache(cacheKey, parsed);
-    return { suggestions: parsed, providerUsed: 'photon', fromCache: false };
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      return { suggestions: [], providerUsed: provider, fromCache: false };
+    const response = await fetch(url.toString(), {
+      signal: options?.signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Photon HTTP ${response.status}`);
     }
+
+    const json = (await response.json()) as {
+      features?: PhotonFeature[];
+    };
+
+    const parsed = parsePhotonFeatures(
+      Array.isArray(json?.features)
+        ? json.features
+        : []
+    ).slice(0, limit);
+
+    saveToCache(cacheKey, parsed);
+
+    return {
+      suggestions: parsed,
+      providerUsed: 'photon',
+      fromCache: false,
+    };
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.name === 'AbortError'
+    ) {
+      return {
+        suggestions: [],
+        providerUsed: provider,
+        fromCache: false,
+      };
+    }
+
     return {
       suggestions: [],
       providerUsed: provider,
       fromCache: false,
       error:
-        'Could not reach OpenStreetMap geocoding service. You can still enter or select the location manually.',
+        'Could not reach the OpenStreetMap geocoding service. You can still enter or select the location manually.',
     };
   }
 }
 
 export function suggestionToLocationMeta(
-  s: GeocodedPlaceSuggestion,
+  suggestion: GeocodedPlaceSuggestion,
   resolution: LocationGeoMeta['resolution']
 ): LocationGeoMeta {
   return {
-    displayName: s.displayName,
-    placeId: s.placeId,
-    lat: s.lat,
-    lng: s.lng,
-    city: s.city,
-    district: s.district,
-    state: s.state,
-    country: s.country,
-    provider: s.provider,
+    displayName: suggestion.displayName,
+    placeId: suggestion.placeId,
+    lat: suggestion.lat,
+    lng: suggestion.lng,
+    city: suggestion.city,
+    district: suggestion.district,
+    state: suggestion.state,
+    country: suggestion.country,
+    provider: suggestion.provider,
     resolution,
-    attribution: s.attribution,
+    attribution: suggestion.attribution,
     retrievedAt: new Date().toISOString().slice(0, 10),
   };
 }

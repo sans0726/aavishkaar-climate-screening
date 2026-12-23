@@ -1,9 +1,9 @@
+
 import React, { useEffect, useRef, useState } from 'react';
-import { Compass, Loader2, MapPin, X } from 'lucide-react';
+import { Compass, Loader2, MapPin, Search, X } from 'lucide-react';
 import { LocationGeoMeta } from '../utils/screeningLogic';
 import {
   GeocodedPlaceSuggestion,
-  getActiveGeocoderProvider,
   searchIndiaPlaces,
   suggestionToLocationMeta,
 } from '../services/geocoder';
@@ -15,8 +15,6 @@ interface SiteLocationInputProps {
   primaryGeography?: string;
   onChange: (siteLocation: string, siteMeta?: LocationGeoMeta | null) => void;
 }
-
-const DEBOUNCE_MS = 500;
 
 export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
   id = 'siteLocation',
@@ -30,7 +28,6 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
-  const [hasTypedSinceSelect, setHasTypedSinceSelect] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -42,57 +39,65 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
         setOpen(false);
       }
     };
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const query = value.trim();
-  const provider = getActiveGeocoderProvider();
-
   useEffect(() => {
-    if (!hasTypedSinceSelect || provider === 'disabled' || query.length < 3) {
-      if (query.length < 3) {
-        setSuggestions([]);
-        setStatusMsg('');
-      }
+    return () => abortRef.current?.abort();
+  }, []);
+
+  const query = value.trim();
+
+  const findCoordinates = async () => {
+    if (query.length < 3) {
+      setStatusMsg('Please enter at least 3 characters.');
+      setOpen(true);
       return;
     }
 
-    const timer = window.setTimeout(async () => {
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
+    abortRef.current?.abort();
 
-      setLoading(true);
-      setStatusMsg('');
-      try {
-        const biasCity = primaryGeography.split(',')[0]?.trim();
-        const res = await searchIndiaPlaces(query, {
-          limit: 6,
-          signal: controller.signal,
-          biasQuery: biasCity && biasCity.length >= 3 ? biasCity : undefined,
-        });
-        if (controller.signal.aborted) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
 
-        setSuggestions(res.suggestions);
-        setActiveIndex(0);
-        if (res.error) {
-          setStatusMsg(res.error);
-        } else if (res.suggestions.length === 0) {
-          setStatusMsg('No OSM place match — you can still save your entered site address.');
-        }
-        setOpen(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
+    setLoading(true);
+    setSuggestions([]);
+    setStatusMsg('');
+    setOpen(true);
+
+    try {
+      const biasCity = primaryGeography.split(',')[0]?.trim();
+
+      const res = await searchIndiaPlaces(query, {
+        limit: 5,
+        signal: controller.signal,
+        biasQuery: biasCity && biasCity.length >= 3 ? biasCity : undefined,
+      });
+
+      if (controller.signal.aborted) return;
+
+      setSuggestions(res.suggestions);
+      setActiveIndex(0);
+
+      if (res.error) {
+        setStatusMsg(res.error);
+      } else if (res.suggestions.length === 0) {
+        setStatusMsg('No matching location found. You can still enter and save the site location manually.');
       }
-    }, DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [query, hasTypedSinceSelect, provider, primaryGeography]);
+    } catch {
+      if (!controller.signal.aborted) {
+        setStatusMsg('Location search failed. You can continue with manual entry.');
+      }
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  };
 
   const selectSuggestion = (s: GeocodedPlaceSuggestion) => {
     const meta = suggestionToLocationMeta(s, 'site');
-    setHasTypedSinceSelect(false);
+    abortRef.current?.abort();
     setOpen(false);
     setSuggestions([]);
     setStatusMsg('');
@@ -110,9 +115,7 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
       setActiveIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (suggestions[activeIndex]) {
-        selectSuggestion(suggestions[activeIndex]);
-      }
+      if (suggestions[activeIndex]) selectSuggestion(suggestions[activeIndex]);
     } else if (e.key === 'Escape') {
       setOpen(false);
     }
@@ -130,31 +133,31 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
           aria-controls="site-location-listbox"
           aria-autocomplete="list"
           value={value}
-          placeholder="e.g. Chakan MIDC, Pune (type 3+ chars for OSM suggestions)"
-          onFocus={() => {
-            if (suggestions.length > 0 || statusMsg) setOpen(true);
-          }}
+          placeholder="e.g. Chakan MIDC, Pune"
           onChange={(e) => {
-            setHasTypedSinceSelect(true);
+            abortRef.current?.abort();
+            setSuggestions([]);
+            setStatusMsg('');
+            setOpen(false);
             onChange(e.target.value, null);
           }}
           onKeyDown={handleKeyDown}
         />
+
         {loading && (
-          <span className="site-geo-spinner" aria-label="Searching OpenStreetMap locations">
+          <span className="site-geo-spinner" aria-label="Searching locations">
             <Loader2 size={14} className="spin" />
           </span>
         )}
+
         {value && (
           <button
             type="button"
             className="sector-combobox-clear"
-            aria-label="Clear plant or site location"
-            title="Clear plant or site location"
+            aria-label="Clear site location"
             onClick={() => {
               abortRef.current?.abort();
               setLoading(false);
-              setHasTypedSinceSelect(false);
               setSuggestions([]);
               setStatusMsg('');
               setOpen(false);
@@ -167,7 +170,34 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
         )}
       </div>
 
-      {open && (suggestions.length > 0 || statusMsg) && (
+      {query && (
+        <div className="geo-selected-meta">
+          {siteMeta?.lat != null && siteMeta?.lng != null ? (
+            <span className="geo-coords-inline">
+              <Compass size={11} /> Coordinates: {siteMeta.lat.toFixed(5)}, {siteMeta.lng.toFixed(5)}
+              {' · '}Place ID: {siteMeta.placeId}
+              {siteMeta.district ? ` · District: ${siteMeta.district}` : ''}
+              {siteMeta.state ? ` · State: ${siteMeta.state}` : ''}
+              {' · '}{siteMeta.attribution}
+            </span>
+          ) : (
+            <>
+              Site / facility entered: <strong>{query}</strong>
+              {' · '}
+              <button
+                type="button"
+                className="inline-link-btn"
+                disabled={loading}
+                onClick={findCoordinates}
+              >
+                {loading ? 'Searching...' : 'Find Coordinates'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {open && (
         <div
           id="site-location-listbox"
           role="listbox"
@@ -175,7 +205,7 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
         >
           <div className="geo-combobox-header">
             <div className="geo-combobox-count">
-              OpenStreetMap site suggestions ({provider === 'custom-nominatim' ? 'Self-hosted Nominatim' : 'Photon OSM'}) · © OpenStreetMap contributors
+              OpenStreetMap results · © OpenStreetMap contributors
             </div>
           </div>
 
@@ -186,9 +216,7 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
                 type="button"
                 role="option"
                 aria-selected={activeIndex === idx}
-                className={`sector-combobox-option ${
-                  activeIndex === idx ? 'is-active' : ''
-                }`}
+                className={`sector-combobox-option ${activeIndex === idx ? 'is-active' : ''}`}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   selectSuggestion(s);
@@ -206,42 +234,18 @@ export const SiteLocationInput: React.FC<SiteLocationInputProps> = ({
               </button>
             ))}
 
-            {statusMsg && suggestions.length === 0 && (
+            {statusMsg && (
               <div className="sector-combobox-empty">{statusMsg}</div>
+            )}
+
+            {loading && (
+              <div className="sector-combobox-empty">
+                Searching OpenStreetMap...
+              </div>
             )}
           </div>
         </div>
       )}
-
-      {siteMeta && siteMeta.lat !== null && siteMeta.lng !== null ? (
-        <div className="geo-selected-meta">
-          <span className="geo-coords-inline">
-            <Compass size={11} /> Coordinates: {siteMeta.lat.toFixed(5)}, {siteMeta.lng.toFixed(5)} ·{' '}
-            Place ID: {siteMeta.placeId}
-            {siteMeta.district ? ` · District: ${siteMeta.district}` : ''}
-            {siteMeta.state ? ` · State: ${siteMeta.state}` : ''} · {siteMeta.attribution}
-          </span>
-        </div>
-      ) : query ? (
-        <div className="geo-selected-meta">
-          Site / facility entered: <strong>{query}</strong>
-          {provider !== 'disabled' && query.length >= 3 && !loading && (
-            <>
-              {' '}
-              ·{' '}
-              <button
-                type="button"
-                className="inline-link-btn"
-                onClick={() => {
-                  setHasTypedSinceSelect(true);
-                }}
-              >
-                Search OSM coordinates
-              </button>
-            </>
-          )}
-        </div>
-      ) : null}
     </div>
   );
 };

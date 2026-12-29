@@ -1,7 +1,7 @@
 
 CREATE OR REPLACE FUNCTION public.get_aqueduct_basin_by_point(
-    p_longitude double precision,
-    p_latitude double precision
+    p_latitude double precision,
+    p_longitude double precision
 )
 RETURNS TABLE (
     aqid integer,

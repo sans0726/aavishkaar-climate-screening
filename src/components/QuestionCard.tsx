@@ -3,6 +3,7 @@ import { HelpCircle, Check, X, BookOpen, ShieldAlert, Sparkles } from 'lucide-re
 import { QuestionDef } from '../data/screeningData';
 import { AnswerVal, HazardKey, HazardsState } from '../utils/screeningLogic';
 import { RegText } from './RegText';
+import { InlineDisclosure } from './InlineDisclosure';
 
 interface QuestionCardProps {
   question: QuestionDef;
@@ -98,8 +99,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             </h4>
           </div>
 
-          <p className="q-card-hint">
-            <RegText text={question.hint} onOpenReg={onOpenReg} />
+          <div className="q-card-disclosure-row">
+            <InlineDisclosure label="How to answer?" openLabel="Hide guidance" tone="neutral">
+              <p className="q-card-hint">
+                <RegText text={question.hint} onOpenReg={onOpenReg} />
+              </p>
+              {sectorNote && sectorName && (
+                <div className="sector-prompt">
+                  <strong>Sector note ({sectorName}):</strong>{' '}
+                  <RegText text={sectorNote} onOpenReg={onOpenReg} />
+                </div>
+              )}
+            </InlineDisclosure>
             {question.refLinks && question.refLinks.length > 0 && (
               <span className="q-ref-links">
                 {question.refLinks.map((lnk) => (
@@ -115,14 +126,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
                 ))}
               </span>
             )}
-          </p>
-
-          {sectorNote && sectorName && (
-            <div className="sector-prompt">
-              <strong>Sector note ({sectorName}):</strong>{' '}
-              <RegText text={sectorNote} onOpenReg={onOpenReg} />
-            </div>
-          )}
+          </div>
         </div>
 
         <div className="q-card-controls" role="group" aria-label={`Answer for ${question.label}`}>

@@ -100,8 +100,21 @@ import {
   HazardRating,
   lookupPhysicalHazards,
 } from './services/hazardLookup';
+import { Tool2Workspace } from './components/Tool2Workspace';
+import { Tool2PrintReport } from './components/Tool2PrintReport';
+import {
+  Tool2State,
+  createBlankTool2State,
+  createTool2FromTool1,
+} from './utils/tool2Logic';
+import {
+  SavedTool2Assessment,
+  findTool2ByTool1Id,
+  loadSavedTool2Assessments,
+  persistSavedTool2Assessments,
+} from './utils/tool2Storage';
 
-type TopTab = 'overview' | 'assessments' | 'screening' | 'reviews' | 'library' | 'reports';
+type TopTab = 'overview' | 'assessments' | 'screening' | 'tool2' | 'reviews' | 'library' | 'reports';
 type ScreeningStep = 'deal' | 'gate1' | 'gate2' | 'gate3' | 'decision';
 type RefTab = 'excl' | 'elig' | 'haz' | 'trans' | 'reg';
 
@@ -131,6 +144,11 @@ export function App({ onLogout }: AppProps) {
   }, [theme]);
 
   const [savedList, setSavedList] = useState<SavedAssessment[]>(() => loadSavedAssessments());
+  const [savedTool2List, setSavedTool2List] = useState<SavedTool2Assessment[]>(() =>
+    loadSavedTool2Assessments()
+  );
+  const [tool2State, setTool2State] = useState<Tool2State>(() => createBlankTool2State(null));
+  const [tool2SavedToast, setTool2SavedToast] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [state, setState] = useState<ScreeningState>(createBlankState);
   const [savedToast, setSavedToast] = useState(false);
@@ -514,6 +532,55 @@ export function App({ onLogout }: AppProps) {
     setStep(targetStep);
     setTopTab('screening');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isTool1Saved = Boolean(activeId && !activeId.startsWith('preview-'));
+  const isTool1Classified = !['none', 'inprog', 'pending'].includes(cls);
+  const canProceedToTool2 = isTool1Saved && isTool1Classified;
+
+  const existingTool2ForActive = findTool2ByTool1Id(savedTool2List, activeId);
+
+  const openTool2ForActive = () => {
+    if (!canProceedToTool2 || !activeId) return;
+    const existing = findTool2ByTool1Id(savedTool2List, activeId);
+    if (existing) {
+      setTool2State(existing.state);
+    } else {
+      const fresh = createTool2FromTool1(activeId, state, hazardLookup);
+      setTool2State(fresh);
+    }
+    setTopTab('tool2');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const saveCurrentTool2 = () => {
+    const linkedTool1Id = tool2State.tool1AssessmentId || activeId;
+    if (!linkedTool1Id) return;
+    const existing = findTool2ByTool1Id(savedTool2List, linkedTool1Id);
+    const id = existing ? existing.id : `t2-${linkedTool1Id}`;
+    const record: SavedTool2Assessment = {
+      id,
+      tool1AssessmentId: linkedTool1Id,
+      updatedAt: todayISO(),
+      company: tool2State.company || state.company || '',
+      state: { ...tool2State, tool1AssessmentId: linkedTool1Id },
+    };
+    const updated = existing
+      ? savedTool2List.map((x) => (x.id === id ? record : x))
+      : [record, ...savedTool2List];
+    setSavedTool2List(updated);
+    persistSavedTool2Assessments(updated);
+    setTool2SavedToast(true);
+    setTimeout(() => setTool2SavedToast(false), 1800);
+  };
+
+  const clearCurrentTool2 = () => {
+    if (!window.confirm('Clear all Tool 2 entries and re-import from Tool 1?')) return;
+    if (activeId) {
+      setTool2State(createTool2FromTool1(activeId, state, hazardLookup));
+    } else {
+      setTool2State(createBlankTool2State(null));
+    }
   };
 
   const deleteAssessment = (id: string) => {
@@ -2092,6 +2159,43 @@ export function App({ onLogout }: AppProps) {
                 Discuss with Head — Impact &amp; ESG before proceeding to IRC where (a) the classification is Climate-Sensitive and an exposure appears severe — for example a core site in a High-hazard zone, or a buyer or regulatory requirement the company cannot currently meet; (b) A3 (proposed climate exclusion) is answered Yes, or A1, A2 or A3 is answered &quot;?&quot;; or (c) the classification is provisional because of unknown answers. Any Climate-Excluded classification triggers immediate escalation.
               </p>
             </div>
+
+            <div className="t1-to-t2-bar no-print">
+              <div>
+                <strong>Next Stage: Tool 2 — Deal Categorization</strong>
+                <p>
+                  {canProceedToTool2
+                    ? existingTool2ForActive
+                      ? 'A saved Tool 2 assessment exists for this company. Reopen it to continue or review.'
+                      : 'Company, sector, Tool 1 classification, locations, ThinkHazard! and WRI findings will transfer automatically.'
+                    : !isTool1Classified
+                    ? 'Complete Tool 1 screening gates to generate a final classification before proceeding to Tool 2.'
+                    : 'Save this Tool 1 assessment first so Tool 2 links to the right company record.'}
+                </p>
+              </div>
+              <div className="t1-to-t2-actions">
+                {!isTool1Saved && (
+                  <button
+                    type="button"
+                    className="btn-secondary-light"
+                    onClick={saveCurrentAssessment}
+                  >
+                    <Save size={14} /> Save Tool 1
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn-crimson"
+                  disabled={!canProceedToTool2}
+                  onClick={openTool2ForActive}
+                >
+                  {existingTool2ForActive
+                    ? 'Open Tool 2 — Deal Categorization'
+                    : 'Continue to Tool 2 — Deal Categorization'}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -2944,6 +3048,15 @@ export function App({ onLogout }: AppProps) {
             >
               + New Screening
             </button>
+            {canProceedToTool2 && (
+              <button
+                type="button"
+                className={`top-tab ${topTab === 'tool2' ? 'active' : ''}`}
+                onClick={openTool2ForActive}
+              >
+                Tool 2 · Deal Categorization
+              </button>
+            )}
             <button
               type="button"
               className={`top-tab ${topTab === 'reviews' ? 'active' : ''}`}
@@ -2972,6 +3085,26 @@ export function App({ onLogout }: AppProps) {
           {topTab === 'overview' && renderOverviewTab()}
           {topTab === 'assessments' && renderAssessmentsTab()}
           {topTab === 'screening' && renderScreeningTab()}
+          {topTab === 'tool2' && (
+            <Tool2Workspace
+              state={tool2State}
+              tool1State={
+                tool2State.tool1AssessmentId
+                  ? (savedList.find((a) => a.id === tool2State.tool1AssessmentId)?.state ?? state)
+                  : state
+              }
+              tool1AssessmentId={tool2State.tool1AssessmentId || activeId}
+              savedToast={tool2SavedToast}
+              onChange={setTool2State}
+              onSave={saveCurrentTool2}
+              onBackToTool1={() => {
+                setTopTab('screening');
+                setStep('decision');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onClearAll={clearCurrentTool2}
+            />
+          )}
           {topTab === 'reviews' && renderReviewsTab()}
           {topTab === 'library' && renderLibraryTab()}
           {topTab === 'reports' && renderReportsTab()}
@@ -2979,7 +3112,11 @@ export function App({ onLogout }: AppProps) {
 
         <footer className="platform-footer">
           <span>AAVISHKAAR CAPITAL · CLIMATE SCREENING PLATFORM</span>
-          <span>TOOL 1 · CLIMATE CHANGE FRAMEWORK</span>
+          <span>
+            {topTab === 'tool2'
+              ? 'TOOL 2 · DEAL CATEGORIZATION & IRC ASSESSMENT'
+              : 'TOOL 1 · CLIMATE CHANGE FRAMEWORK'}
+          </span>
         </footer>
       </div>
 
@@ -3016,7 +3153,11 @@ export function App({ onLogout }: AppProps) {
         </div>
       )}
 
-      <PrintViews state={state} printMode={printMode} />
+      {topTab === 'tool2' ? (
+        <Tool2PrintReport state={tool2State} />
+      ) : (
+        <PrintViews state={state} printMode={printMode} />
+      )}
     </>
   );
 }
